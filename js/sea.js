@@ -13,7 +13,7 @@
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const phone = matchMedia("(max-width: 880px)");
   const moon = get(".sea-moon");
-  const orbit = get(".moon-orbit");
+  const sun = get(".sea-sun");
   const mist = [...hero.querySelectorAll(".sea-mist i")];
 
   const stars = get(".sea-stars")?.getContext("2d");
@@ -30,8 +30,21 @@
   }
   addEventListener("scroll", headerState, { passive: true });
   headerState();
-  if (!stars || !flight || !spray || !controls || !window.InkBreaker) return;
+  if (!stars || !flight || !spray || !controls || !sun || !moon || !window.InkBreaker) return;
   const surf = new window.InkBreaker(flight);
+  sun.append(moon.querySelector(".moon-dial").cloneNode(true));
+  const bodies = [moon, sun].map(node => ({
+    node, dial: node.querySelector(".moon-dial"), orbit: node.querySelector(".moon-orbit")
+  }));
+  const sky = { x: 0, day: 0, dusk: 0, shine: 0, sunUp: false, radius: 0, originX: 0, originY: 0 };
+  // One reversible clock. At 0 the moon is high, at .5 both discs are
+  // below the swell, and at 1 the sun is high.
+  const crossingSeconds = 3.2;
+  let phase = 0;
+  function smooth(a, b, t) {
+    const u = clamp((t - a) / (b - a), 0, 1);
+    return u * u * (3 - 2 * u);
+  }
 
   let w, h, size;
   let time = 0, last = 0, frame = 0, visible = true, paused = false;
@@ -39,7 +52,7 @@
   let pointerX = 0, pointerY = 0, x = 0, y = 0, scroll = 0;
   let pulse = 0, meteor = null;
   let trailTime = 0, trailX = 0, trailY = 0;
-  let sunrise = false, day = 0, dayStart = 0, birdHeight = 0;
+  let sunrise = false, dayStart = 0, birdHeight = 0;
   const fish = [], drops = [], rings = [], lights = [];
 
   function resizeCanvas(ctx, ratio) {
@@ -56,11 +69,15 @@
     size = clamp(min(w / 1000, h / 820), .58, 1.32);
     const ratio = min(devicePixelRatio || 1, 2, sqrt(2100000 / (w * h)));
     for (const ctx of [stars, spray, flight]) resizeCanvas(ctx, ratio);
-    birdHeight = moon.offsetTop - .026 * h;
+    sky.originX = moon.offsetLeft;
+    sky.originY = moon.offsetTop;
+    sky.radius = moon.offsetWidth / 2;
+    birdHeight = sky.originY - .026 * h;
     const mobile = phone.matches;
     const inset = parseFloat(getComputedStyle(get(".hero-content")).paddingBottom);
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     surf.resize(w, h, mobile, mobile ? inset - 2.2 * rem : h);
+    sea.style.setProperty("--horizon", surf.horizon.toFixed(2) + "px");
     fish.length = drops.length = rings.length = lights.length = 0;
     meteor = null;
     pulse = 0;
@@ -102,25 +119,59 @@
     stars.globalAlpha = 1;
   }
 
-  function setDay(value) {
-    day = value;
-    sea.style.setProperty("--day", day.toFixed(4));
-    stars.canvas.style.opacity = 1 - day;
+  function moveSky(dt) {
+    const target = Number(sunrise);
+    const step = dt / crossingSeconds;
+    if (motion.matches) phase = target;
+    else phase += clamp(target - phase, -step, step);
+
+    const down = 1 - Math.abs(phase * 2 - 1);
+    sky.day = smooth(.19, .9, phase);
+    sky.dusk = smooth(.08, .9, down);
+    sky.shine = 1 - smooth(.815, .99, down);
+    sky.sunUp = phase > .5;
+    sea.style.setProperty("--day", sky.day.toFixed(4));
+    sea.style.setProperty("--dusk", sky.dusk.toFixed(4));
+    stars.canvas.style.opacity = 1 - smooth(.08, .68, phase);
+
+    // Mirror the paths in time but keep the two horizon crossings apart.
+    // The light follows a shallow arc at the top and cuts through the real
+    // horizon at speed. The moving water itself masks the submerged portion.
+    const bottom = surf.horizon + sky.radius * 1.12 + 5;
+    const dx = -x * 9;
+    const dy = scroll * h * .14 - y * 6 + 2.4 * sin(time * .54);
+    for (let i = 0; i < bodies.length; i++) {
+      const { node, dial, orbit } = bodies[i];
+      const u = min(1, 2 * (i ? 1 - phase : phase));
+      const fall = u * u * (1.85 - .85 * u);
+      const turn = smooth(0, 1, u);
+      const shore = i ? (phone.matches ? .827 : .853) : (phone.matches ? .31 : .535);
+      const tx = (w * shore - sky.originX) * turn + dx * (1 - turn);
+      const ty = (bottom - sky.originY) * fall + dy * (1 - fall);
+      node.style.transform = move(tx, ty);
+      node.style.visibility = u >= 1 ? "hidden" : "visible";
+      if (u >= 1) continue;
+      sky.x = sky.originX + tx;
+      const halo = 1 - smooth(.4, .99, u);
+      node.style.setProperty("--halo", halo.toFixed(3));
+      dial.style.opacity = .81 * halo;
+      orbit.style.transform = "rotate(" + (time * 2.36 - 12 + (i ? -1 : 1) * turn * 59) + "deg)";
+    }
   }
 
   function changeLight() {
     sunrise = !sunrise;
-    if (sunrise) dayStart = time;
+    if (sunrise && phase < .5) dayStart = time + (frame ? (.5 - phase) * crossingSeconds : 0);
     const label = sunrise ? "Switch to moonlight" : "Switch to sunrise";
     light.title = label;
     light.setAttribute("aria-label", label);
-    moon.title = label;
+    moon.title = sun.title = label;
     hero.classList.toggle("is-day", sunrise);
     sea.setAttribute("aria-label", sunrise
       ? "Sunrise over a woodblock sea with a vermilion sun and flying gulls."
       : "Moonlight over a woodblock sea with leaping koi.");
     if (!frame) {
-      setDay(Number(sunrise));
+      phase = Number(sunrise);
       paint(0);
     }
   }
@@ -128,11 +179,12 @@
   // Wing tips lag the shoulder on the downstroke. Long glides interrupt the
   // beats as the birds cross the light between the cloud bands.
   function gulls() {
+    if (time < dayStart) return;
     const progress = ((time - dayStart) % 23) / 12;
     if (progress > 1) return;
     const span = 17 * size;
     spray.fillStyle = "#192439";
-    spray.globalAlpha = day * .91 * min(1, progress * 6, (1 - progress) * 5);
+    spray.globalAlpha = smooth(.5, .82, phase) * .91 * min(1, progress * 6, (1 - progress) * 5);
     for (let i = 0; i < 4; i++) {
       const px = w * (1 - progress * .58) + span * i * 2.2;
       const py = birdHeight + span * (sin(time * .85 + i) * .65 + (i % 2 ? -.8 : .7));
@@ -156,11 +208,12 @@
   }
 
   function skyLight() {
+    const brightness = 1 - smooth(.08, .68, phase);
     spray.fillStyle = "#ffe1a4";
     for (const light of lights) {
       const gleam = max(0, sin(time * 1.57 + light.phase)) ** 6;
       if (gleam < .05) continue;
-      spray.globalAlpha = .86 * gleam;
+      spray.globalAlpha = brightness * .86 * gleam;
       sparkle(spray, light.px, light.py, light.radius * (3 + gleam * 2));
     }
     if (time >= nextStar) {
@@ -176,7 +229,7 @@
       gradient.addColorStop(0, "#fff2ce");
       gradient.addColorStop(1, "#ffdb9d00");
       spray.fillStyle = gradient;
-      spray.globalAlpha = max(0, sin(age / 1.45 * Math.PI)) ** 2;
+      spray.globalAlpha = brightness * max(0, sin(age / 1.45 * Math.PI)) ** 2;
       spray.beginPath();
       spray.moveTo(px, py - 1.1);
       spray.lineTo(px + 136 * tail, py - 50 * tail);
@@ -194,12 +247,11 @@
     y += (pointerY - y) * ease;
     scroll += (clamp(scrollY / h, 0, 1) - scroll) * ease;
     pulse *= Math.exp(-dt * 2.15);
-    moon.style.transform = move(-x * 9, scroll * h * .14 - y * 6 + 2.4 * sin(time * .54));
-    orbit.style.transform = "rotate(" + (time * 2.36 - 12) + "deg)";
+    moveSky(dt);
     mist.forEach((cloud, i) => {
       cloud.style.transform = move(w * .078 * sin(time * (.13 + i * .052) + i * 1.45) - x * 14, h * scroll * .1);
     });
-    surf.draw(time, dt, x, pulse, day);
+    surf.draw(time, dt, x, pulse, sky);
   }
 
   function surface(px) {
@@ -386,10 +438,6 @@
 
   function paint(dt) {
     spray.clearRect(0, 0, w, h);
-    if (day !== Number(sunrise)) {
-      const delta = Number(sunrise) - day;
-      setDay(motion.matches || Math.abs(delta) < .001 ? Number(sunrise) : day + delta * (1 - Math.exp(-3.2 * dt)));
-    }
     tide(dt);
     if (motion.matches) {
       surf.foreground(0);
@@ -399,8 +447,8 @@
       const middle = phone.matches ? random(.36, .58) : random(.54, .68);
       school(w * middle, time < 3 ? 3 : Math.ceil(random(0, 2.4)), 1);
     }
-    if (day < .5) skyLight();
-    if (day > 0) gulls();
+    if (phase < .68) skyLight();
+    if (phase > .5) gulls();
     swim(dt);
     surf.foreground(dt);
     foam(dt);
@@ -469,15 +517,15 @@
   window.__setSea = alive => alive ? wake() : settle();
 
   light.addEventListener("click", changeLight);
-  moon.title = light.title;
+  moon.title = sun.title = light.title;
   get("#sea-button").addEventListener("click", () => wake());
   toggle.addEventListener("click", () => {
     paused = !paused;
     sync();
   });
   sea.addEventListener("click", event => {
+    if (moon.contains(event.target) || sun.contains(event.target)) return changeLight();
     if (motion.matches || paused) return;
-    if (moon.contains(event.target)) return changeLight();
     const rect = sea.getBoundingClientRect();
     wake(event.clientX - rect.left, event.clientY - rect.top);
   });

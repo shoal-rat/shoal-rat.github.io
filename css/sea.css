@@ -23,6 +23,7 @@ body.is-home .is-clear .nav-links a:hover { color: #fff7dd; }
   align-items: center;
   min-height: max(660px, 100svh);
   overflow: hidden;
+  overflow: clip;
   background: #090f1a;
 }
 
@@ -36,6 +37,7 @@ body.is-home .is-clear .nav-links a:hover { color: #fff7dd; }
   position: absolute;
   inset: 0;
   overflow: hidden;
+  overflow: clip;
   container-type: size;
   user-select: none;
   -webkit-user-select: none;
@@ -66,6 +68,15 @@ body.is-home .is-clear .nav-links a:hover { color: #fff7dd; }
   opacity: var(--day, 0);
 }
 
+.sea-twilight {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 32% 14% at 70% var(--horizon), #ffdf97 0%, #ffa45f9e 59%, transparent),
+    radial-gradient(ellipse 53% 46% at 70% var(--horizon), #ee7648 9%, #aa4e54aa 49%, #63365042 82%, transparent);
+  opacity: var(--dusk, 0);
+}
+
 .sea-sky::after {
   content: "";
   position: absolute;
@@ -79,7 +90,7 @@ body.is-home .is-clear .nav-links a:hover { color: #fff7dd; }
 .sea.has-surf :is(.sea-band, .sea-crest) { display: none; }
 .sea-spray { inset: 0; width: 100%; height: 100%; }
 
-.sea-moon {
+.sea-orb {
   top: 26%;
   left: 71%;
   width: min(22cqh, 18cqw, 268px);
@@ -87,26 +98,34 @@ body.is-home .is-clear .nav-links a:hover { color: #fff7dd; }
   translate: -50% -50%;
 }
 
-.sea-moon::before {
+.sea-orb::before {
   content: "";
   position: absolute;
   inset: -115%;
+  opacity: var(--halo, 1);
   border-radius: 50%;
   background: radial-gradient(circle, #ffde9185 5%, #ffd99e38 25%, #ffe2bf0f 46%, transparent 70%);
 }
 
-.sea-moon::after {
+.sea-sun { visibility: hidden; }
+
+.sea-sun::before {
+  background: radial-gradient(circle, #ffdb799e 3%, #ffc25c4d 24%, #ffad6919 47%, transparent 70%);
+}
+
+.sea-sun .moon-dial { color: #803b29; }
+.sea-sun::after {
   content: "";
   position: absolute;
   inset: 1%;
   background: url("/images/sea/grain.webp") 0 0 / 200px, linear-gradient(#fe743c, #d3331a 85%);
   border-radius: 50%;
   background-blend-mode: soft-light;
-  opacity: var(--day, 0);
+  box-shadow: inset 0 0 0 1px #813a25, 0 0 0 1px #ffc48399, 0 0 26px #ff8e4073;
 }
 
-.hero.is-running .sea-moon { pointer-events: auto; cursor: pointer; }
-.hero.is-running .sea-moon > * { pointer-events: none; }
+.sea.has-surf .sea-orb { pointer-events: auto; cursor: pointer; }
+.sea-orb > * { pointer-events: none; }
 
 .moon-dial {
   position: absolute;
@@ -421,7 +440,7 @@ body.is-home .is-clear .nav-links a:hover { color: #fff7dd; }
 
 @media (prefers-reduced-motion: no-preference) {
   .hero.is-running .sea { cursor: crosshair; }
-  .hero.is-running .sea-moon { will-change: transform; }
+  .hero.is-running .sea-orb { will-change: transform; }
 
   .hero-kicker,
   .hero h1 span,
@@ -455,7 +474,7 @@ body.is-home .is-clear .nav-links a:hover { color: #fff7dd; }
 }
 
 @media (min-width: 1800px) {
-  .sea-moon { left: max(70%, 104cqw - 56cqh); }
+  .sea-orb { left: max(70%, 104cqw - 56cqh); }
   .sea-crest { right: -4cqw; width: min(64cqw, 110cqh); }
   .sea-veil {
     background:
@@ -502,6 +521,12 @@ body.is-home .is-clear .nav-links a:hover { color: #fff7dd; }
       radial-gradient(ellipse 80% 41% at 66% 61%, #ffecc8, #ffae70 62%, #9e5e54);
   }
 
+  .sea-twilight {
+    background:
+      radial-gradient(ellipse 69% 12% at 62% var(--horizon), #ffe3a2, #f295538f 56%, transparent),
+      radial-gradient(ellipse 110% 30% at 62% var(--horizon), #f7774f 10%, #a34a58bf 50%, #49274045 83%, transparent);
+  }
+
   .sea-veil {
     background: linear-gradient(0deg, var(--bg), #0d141dd6 5%, transparent 14%);
   }
@@ -519,7 +544,7 @@ body.is-home .is-clear .nav-links a:hover { color: #fff7dd; }
     right: -15cqw;
   }
 
-  .sea-moon {
+  .sea-orb {
     left: 71%;
     top: calc(100% - var(--water) * .875);
     width: min(24cqw, var(--water) * .255);

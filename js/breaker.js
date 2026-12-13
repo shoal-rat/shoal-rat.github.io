@@ -93,7 +93,7 @@
 
   window.InkBreaker = function (ctx) {
     let width, height, horizon, line, amplitude, scale, axis, compact;
-    let clock = 0, now = 0, offset = 0, power = 0, wind = 0;
+    let clock = 0, now = 0, offset = 0, power = 0, wind = 0, lull = 0;
     let serial = 0, front, rows = [];
     const rollers = [], spray = [], wash = [], ripples = [];
     const detail = new Float32Array(14);
@@ -174,7 +174,7 @@
       row.c = row.phase * 1.61 + clock * speed * 1.41;
     }
 
-    function paintRow(row, near) {
+    function paintRow(row, near, sky) {
       const step = row.step, base = row.base;
       const path = new Path2D(), highlights = new Path2D(), flecks = new Path2D();
       const depth = row.depth, amp = row.amp;
@@ -214,6 +214,7 @@
       ctx.stroke(path);
       ctx.save();
       ctx.clip(path);
+      if (!near && sky.shine > 0) shimmer(row, sky);
       const strokes = near ? 16 : 6;
       for (let i = 0; i < strokes; i++) {
         const d = (i + 1) / strokes;
@@ -244,7 +245,8 @@
       const strike = fall * fall;
       const collapse = ramp(-.05, 2.64, t);
       const spill = ramp(.02, 1.45, t);
-      const a = (.06 + .94 * rise) * (1 - .97 * collapse);
+      // A lull opens a sightline to the horizon as the light changes.
+      const a = (.06 + .94 * rise) * (1 - .97 * collapse) * (1 - .70 * lull);
       const lip = (-397 + pitch * 103 + strike * 296) * a;
       const reach = (-8 - 207 * pitch - 78 * fall) * r.reach - spill * 118;
       const center = 245 * (1 - rise) - (t + 1.2) * 55 - 85 * collapse;
@@ -462,7 +464,7 @@
 
     function impact(r, p) {
       const px = p.x + (p.inner[12] - 28) * p.s;
-      const intensity = r.strength + .19 * power;
+      const intensity = (r.strength + .19 * power) * (1 - .46 * lull);
       r.impact = true;
       r.hitX = px;
       disturb(px, 1.26 * intensity);
@@ -519,7 +521,7 @@
         const x = u * radius;
         const b = max(0, t - hash(i * 3.7) * .17);
         const speed = 180 + 451 * hash(i * 1.3);
-        const rise = max(0, b * speed - 535 * b * b);
+        const rise = max(0, b * speed - 535 * b * b) * (1 - .66 * lull);
         const head = (1 - u * u) * (17 + 50 * swell) * alive + rise;
         const tip = x - 88 * b * exp(-b) + u * rise * .86;
         const tilt = Math.atan2(-head, tip - x);
@@ -585,7 +587,37 @@
       ctx.restore();
     }
 
-    function draw(time, dt, drift, nudge, daylight) {
+    // Clip the reflection to each swell so the crests break up the light.
+    function shimmer(row, sky) {
+      const d = row.depth;
+      const spread = sky.radius * (.76 + 1.36 * d);
+      const n = compact ? 10 : 16;
+      const color = sky.sunUp ? "#ffbc61" : "#abd4ef";
+      const tint = ctx.createLinearGradient(sky.x - spread, 0, sky.x + spread, 0);
+      tint.addColorStop(0, color + "00");
+      tint.addColorStop(.5, color);
+      tint.addColorStop(1, color + "00");
+      ctx.save();
+      ctx.globalAlpha = sky.shine * (.105 + sky.day * .07 + sky.dusk * .32) * (1 - d);
+      ctx.fillStyle = tint;
+      ctx.fillRect(sky.x - spread, row.base - row.amp * 3, spread * 2, row.amp * 7);
+      ctx.fillStyle = sky.sunUp ? "#ffe39c" : "#d0f0ff";
+      for (let i = 0; i < n; i++) {
+        const a = i * 4.7 + row.phase;
+        const u = sin(a + clock * .91) * (.33 + .67 * hash(a));
+        const x = sky.x + spread * u;
+        const y = surface(row, x) + row.amp * (.17 + hash(a + 4) * .59);
+        const glint = .24 + .76 * sin(clock * 2.4 + a) ** 2;
+        ctx.globalAlpha = min(1, sky.shine * (.64 + sky.day * .26 + sky.dusk * .61) *
+          (1 - d * .63) * (1 - abs(u)) * glint);
+        const length = (.056 + glint * .33) * sky.radius;
+        ctx.fillRect(x - length / 2, y, length, max(1.1, 2.8 * scale));
+      }
+      ctx.restore();
+    }
+
+    function draw(time, dt, drift, nudge, sky) {
+      lull = sky.dusk;
       now = time;
       while (ripples.length && now - ripples[0].birth > 3.2) ripples.shift();
       power = nudge;
@@ -598,25 +630,14 @@
       ctx.lineCap = "round";
       for (const row of rows) {
         advance(row);
-        paintRow(row, false);
-      }
-      if (daylight > 0) {
-        ctx.save();
-        ctx.globalAlpha = daylight * .65;
-        ctx.fillStyle = ivory;
-        for (let i = 0; i < 27; i++) {
-          const y = horizon + 4 + (line - horizon) * (i / 29);
-          const x = .71 * width + amplitude * (.03 + i * .009) * sin(1.7 * i + time * .96);
-          ctx.fillRect(x, y, scale * (5 + 13 * sin(i + time * 2) ** 2), 1.3 * scale);
-        }
-        ctx.restore();
+        paintRow(row, false, sky);
       }
       const newest = rollers[rollers.length - 1];
       if (newest.age >= newest.gap - 5.5) rollers.push(seedRoller(-5.5));
       // An incoming swell rises behind the one already falling.
       for (let i = rollers.length - 1; i >= 0; i--) {
         const r = rollers[i];
-        r.age += dt * r.rate * (1 + .6 * nudge);
+        r.age += dt * r.rate * (1 + .6 * nudge) * (1 - .18 * lull);
         if (r.age > 2.64) rollers.splice(i, 1);
         else breaker(r, dt);
       }
