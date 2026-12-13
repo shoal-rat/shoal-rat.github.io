@@ -1,5 +1,5 @@
 /* Ink tide. The static print is complete even if JS or canvas is unavailable.
-   Only the static fallback uses the four original woodblock plates. */
+   The tide controller moves the plates and draws water, sky and wildlife. */
 body.is-home .site-header {
   position: fixed;
   left: 0;
@@ -86,8 +86,7 @@ body.is-home .is-clear .nav-links a:hover { color: #fff7dd; }
 }
 
 .sea-stars { inset: 0 0 auto; width: 100%; height: 72%; }
-.sea-water { inset: 0; width: 100%; height: 100%; }
-.sea.has-surf :is(.sea-band, .sea-crest) { display: none; }
+.sea-flight { inset: auto 0 0; width: 100%; height: 60%; }
 .sea-spray { inset: 0; width: 100%; height: 100%; }
 
 .sea-orb {
@@ -137,7 +136,8 @@ body.is-home .is-clear .nav-links a:hover { color: #fff7dd; }
   opacity: .81;
 }
 
-.sea-moon img {
+.sea-moon img,
+.sea-crest img {
   position: relative;
   width: 100%;
   height: 100%;
@@ -195,16 +195,7 @@ body.is-home .is-clear .nav-links a:hover { color: #fff7dd; }
   bottom: 6cqh;
   width: min(64cqw, 110cqh);
   aspect-ratio: 1536 / 961;
-  background: url("/images/sea/crest.webp") 0 0 / 100% 100%;
-}
-
-.sea.has-surf .sea-veil::after {
-  content: "";
-  position: absolute;
-  inset: 18% 0 0;
-  background: url("/images/sea/grain.webp") 0 0 / 210px 210px;
-  opacity: .44;
-  mask-image: linear-gradient(transparent, black 45%, black 70%, transparent);
+  transform-origin: 75% 100%;
 }
 
 .sea-veil {
@@ -440,7 +431,7 @@ body.is-home .is-clear .nav-links a:hover { color: #fff7dd; }
 
 @media (prefers-reduced-motion: no-preference) {
   .hero.is-running .sea { cursor: crosshair; }
-  .hero.is-running .sea-orb { will-change: transform; }
+  .hero.is-running :is(.sea-band, .sea-crest, .sea-orb) { will-change: transform; }
 
   .hero-kicker,
   .hero h1 span,

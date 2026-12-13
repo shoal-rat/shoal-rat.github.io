@@ -15,9 +15,10 @@
   const moon = get(".sea-moon");
   const sun = get(".sea-sun");
   const mist = [...hero.querySelectorAll(".sea-mist i")];
-
+  const crest = get(".sea-crest");
+  const layers = [...hero.querySelectorAll(".sea-band")];
   const stars = get(".sea-stars")?.getContext("2d");
-  const flight = get(".sea-water")?.getContext("2d");
+  const flight = get(".sea-flight")?.getContext("2d");
   const spray = get(".sea-spray")?.getContext("2d");
   const tau = 2 * Math.PI;
   const { sin, cos, min, max, sqrt } = Math;
@@ -30,13 +31,12 @@
   }
   addEventListener("scroll", headerState, { passive: true });
   headerState();
-  if (!stars || !flight || !spray || !controls || !sun || !moon || !window.InkBreaker) return;
-  const surf = new window.InkBreaker(flight);
+  if (!stars || !flight || !spray || !controls || !moon || !sun) return;
   sun.append(moon.querySelector(".moon-dial").cloneNode(true));
   const bodies = [moon, sun].map(node => ({
     node, dial: node.querySelector(".moon-dial"), orbit: node.querySelector(".moon-orbit")
   }));
-  const sky = { x: 0, day: 0, dusk: 0, shine: 0, sunUp: false, radius: 0, originX: 0, originY: 0 };
+  const sky = { day: 0, dusk: 0, radius: 0, originX: 0, originY: 0, horizon: 0 };
   // One reversible clock. At 0 the moon is high, at .5 both discs are
   // below the swell, and at 1 the sun is high.
   const crossingSeconds = 3.2;
@@ -46,11 +46,11 @@
     return u * u * (3 - 2 * u);
   }
 
-  let w, h, size;
+  let w, h, size, lip, bands, water, cut;
   let time = 0, last = 0, frame = 0, visible = true, paused = false;
-  let nextJump = 2.64, nextStar = 3.5, nextWake = 0;
+  let nextJump = 1.1, nextSpray = .2, nextStar = 3.5, nextWake = 0;
   let pointerX = 0, pointerY = 0, x = 0, y = 0, scroll = 0;
-  let pulse = 0, meteor = null;
+  let pulse = 0, meteor = null, fishDrawn = false;
   let trailTime = 0, trailX = 0, trailY = 0;
   let sunrise = false, dayStart = 0, birdHeight = 0;
   const fish = [], drops = [], rings = [], lights = [];
@@ -59,6 +59,8 @@
     const canvas = ctx.canvas;
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(canvas.clientHeight * ratio);
+    // Each canvas is a window into the same scene, including the cropped
+    // flight layer between the break and the foreground water.
     ctx.setTransform(ratio, 0, 0, ratio, 0, -canvas.offsetTop * ratio);
   }
 
@@ -69,19 +71,26 @@
     size = clamp(min(w / 1000, h / 820), .58, 1.32);
     const ratio = min(devicePixelRatio || 1, 2, sqrt(2100000 / (w * h)));
     for (const ctx of [stars, spray, flight]) resizeCanvas(ctx, ratio);
+    cut = flight.canvas.offsetTop;
     sky.originX = moon.offsetLeft;
     sky.originY = moon.offsetTop;
     sky.radius = moon.offsetWidth / 2;
     birdHeight = sky.originY - .026 * h;
-    const mobile = phone.matches;
-    const inset = parseFloat(getComputedStyle(get(".hero-content")).paddingBottom);
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    surf.resize(w, h, mobile, mobile ? inset - 2.2 * rem : h);
-    sea.style.setProperty("--horizon", surf.horizon.toFixed(2) + "px");
+    lip = { x: crest.offsetLeft, y: crest.offsetTop, w: crest.offsetWidth, h: crest.offsetHeight };
+    bands = layers.map((node, i) => {
+      // Round to whole pixels so the background's repeat and the wrap agree.
+      const tile = Math.round(node.offsetHeight * [2.2555, 1.8049, 2.5222][i]);
+      node.style.setProperty("--tile", tile + "px");
+      return { node, tile, y: node.offsetTop, h: node.offsetHeight, dx: 0, dy: 0 };
+    });
+    water = bands[2];
+    // The top tenth of the far print is transparent above its foam line.
+    sky.horizon = bands[0].y + .10 * bands[0].h;
+    sea.style.setProperty("--horizon", sky.horizon.toFixed(2) + "px");
     fish.length = drops.length = rings.length = lights.length = 0;
     meteor = null;
     pulse = 0;
-    nextJump = time + 2.64;
+    nextJump = min(nextJump, time + 2);
     drawSky();
     paint(0);
     sea.classList.add("has-surf");
@@ -128,8 +137,6 @@
     const down = 1 - Math.abs(phase * 2 - 1);
     sky.day = smooth(.19, .9, phase);
     sky.dusk = smooth(.08, .9, down);
-    sky.shine = 1 - smooth(.815, .99, down);
-    sky.sunUp = phase > .5;
     sea.style.setProperty("--day", sky.day.toFixed(4));
     sea.style.setProperty("--dusk", sky.dusk.toFixed(4));
     stars.canvas.style.opacity = 1 - smooth(.08, .68, phase);
@@ -137,7 +144,7 @@
     // Mirror the paths in time but keep the two horizon crossings apart.
     // The light follows a shallow arc at the top and cuts through the real
     // horizon at speed. The moving water itself masks the submerged portion.
-    const bottom = surf.horizon + sky.radius * 1.12 + 5;
+    const bottom = sky.horizon + sky.radius * 1.12 + 5;
     const dx = -x * 9;
     const dy = scroll * h * .14 - y * 6 + 2.4 * sin(time * .54);
     for (let i = 0; i < bodies.length; i++) {
@@ -151,7 +158,6 @@
       node.style.transform = move(tx, ty);
       node.style.visibility = u >= 1 ? "hidden" : "visible";
       if (u >= 1) continue;
-      sky.x = sky.originX + tx;
       const halo = 1 - smooth(.4, .99, u);
       node.style.setProperty("--halo", halo.toFixed(3));
       dial.style.opacity = .81 * halo;
@@ -242,6 +248,8 @@
   }
 
   function tide(dt) {
+    // Distant planes lag behind the pointer. Two swells of different periods
+    // add orbital motion to the current, so adjacent peaks never march in sync.
     const ease = 1 - Math.exp(-dt * 4.5);
     x += (pointerX - x) * ease;
     y += (pointerY - y) * ease;
@@ -251,11 +259,43 @@
     mist.forEach((cloud, i) => {
       cloud.style.transform = move(w * .078 * sin(time * (.13 + i * .052) + i * 1.45) - x * 14, h * scroll * .1);
     });
-    surf.draw(time, dt, x, pulse, sky);
+    bands.forEach((band, i) => {
+      const phase = time * (.85 + i * .27) + 2.2 * i;
+      const amp = band.h * (.012 + i * .01);
+      const orbital = sin(phase) + .52 * sin(phase * 1.67 - i);
+      const current = time * [.009, .021, .039][i] + .09 * i;
+      const offset = current * band.tile + amp * orbital - x * (i + 1) * 5;
+      band.dx = -((offset % band.tile + band.tile) % band.tile);
+      band.dy = amp * (cos(phase) + .6 * cos(phase * 1.67 - i) - pulse) +
+        y * (i + 1) * 2 + scroll * h * (.048 - .029 * i);
+      band.node.style.transform = move(band.dx, band.dy);
+    });
+    const phase = time * 1.12 + .48 * sin(time * .74);
+    const surge = sin(phase) + .45 * sin(time * 1.87 + 1) + .85 * pulse;
+    const dx = lip.w * .022 * cos(phase) - lip.w * .013 * surge + x * 11;
+    // Only during the crossing, let the crest dip enough to see the rising disc.
+    const dip = sky.dusk * max(0, sky.horizon - lip.y + .035 * lip.h);
+    const dy = -lip.h * .032 * surge + y * 7 + scroll * h * .022 + dip;
+    const angle = .025 * sin(phase - 1.25) - .018 * pulse;
+    crest.style.transform = move(dx, dy) + " rotate(" + angle + "rad)";
+    if (dt && time >= nextSpray) {
+      // Project a point on the breaking lip around the plate's CSS pivot.
+      const a = random(0, 1);
+      const u = (.235 + .12 * a * a - .75) * lip.w;
+      const v = (.36 - .29 * a - 1) * lip.h;
+      const px = lip.x + dx + .75 * lip.w + u * cos(angle) - v * sin(angle);
+      const py = lip.y + dy + lip.h + u * sin(angle) + v * cos(angle);
+      for (let i = 0; i < 3; i++) {
+        droplet(px, py, random(-146, -42), random(-114, -20), 176, random(.85, 1.65), i === 0 && a > .6);
+      }
+      nextSpray = time + clamp(.14 - surge * .065, .048, .24);
+    }
   }
 
+  // The near print's foam ridge sits higher towards the middle of each tile.
   function surface(px) {
-    return surf.surface(px);
+    const phase = (px - water.dx) / water.tile;
+    return water.y + water.dy + water.h * (.137 + .063 * cos(tau * phase));
   }
 
   function droplet(px, py, vx, vy, gravity, life, gold) {
@@ -409,6 +449,9 @@
   }
 
   function swim(dt) {
+    if (!fish.length && !fishDrawn) return;
+    flight.clearRect(0, cut, w, h - cut);
+    fishDrawn = fish.length > 0;
     for (let i = fish.length - 1; i >= 0; i--) {
       const f = fish[i];
       const phase = (time - f.launch) / f.duration;
@@ -439,10 +482,7 @@
   function paint(dt) {
     spray.clearRect(0, 0, w, h);
     tide(dt);
-    if (motion.matches) {
-      surf.foreground(0);
-      return;
-    }
+    if (motion.matches) return;
     if (dt && time >= nextJump && !fish.length) {
       const middle = phone.matches ? random(.36, .58) : random(.54, .68);
       school(w * middle, time < 3 ? 3 : Math.ceil(random(0, 2.4)), 1);
@@ -450,7 +490,6 @@
     if (phase < .68) skyLight();
     if (phase > .5) gulls();
     swim(dt);
-    surf.foreground(dt);
     foam(dt);
   }
 
@@ -498,7 +537,6 @@
     if (!visible || document.hidden || time < nextWake) return "busy";
     nextWake = time + .38;
     pulse = 1;
-    surf.disturb(px, .78);
     ripple(px, py, 132 * size, false);
     for (let i = 0; i < 18; i++) {
       const angle = tau * i / 18;
@@ -535,7 +573,7 @@
     const py = event.clientY + scrollY;
     pointerY = clamp(2 * py / h - 1, -1, 1);
     // A short wake only when the pointer actually skims the water.
-    if (event.target === sea && py > surf.horizon && time >= trailTime &&
+    if (event.target === sea && py > bands[0].y && time >= trailTime &&
         Math.hypot(event.clientX - trailX, py - trailY) > 18) {
       trailTime = time + .07;
       trailX = event.clientX;

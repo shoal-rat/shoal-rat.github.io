@@ -18,13 +18,15 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
   <link rel="preload" as="font" type="font/woff2" href="/fonts/display-800.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/fonts/sans-var.woff2" crossorigin>
+  <link rel="preload" as="image" href="/images/sea/crest.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="/images/sea/mid.webp">
+  <link rel="preload" as="image" href="/images/sea/far.webp">
   <link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
   <link rel="stylesheet" href="/css/main.css?v=ink4">
-  <link rel="stylesheet" href="/css/sea.css?v=solstice1">
+  <link rel="stylesheet" href="/css/sea.css?v=woodblock1">
   <link rel="stylesheet" href="/css/home.css?v=ink4">
   <link rel="alternate" href="/atom.xml" title="Shoal/Rat Econ-CS Lab" type="application/atom+xml">
-  <script defer src="/js/breaker.js?v=solstice1"></script>
-  <script defer src="/js/sea.js?v=solstice1"></script>
+  <script defer src="/js/sea.js?v=woodblock1"></script>
   <script defer src="/js/lab.js?v=ink4"></script>
   <title>Shoal/Rat Econ-CS Lab</title>
   <script defer src="/js/tide.js"></script>
@@ -74,8 +76,8 @@
         <div class="sea-mist" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="sea-band sea-far"></div>
         <div class="sea-band sea-mid"></div>
-        <div class="sea-crest"></div>
-        <canvas class="sea-water" aria-hidden="true"></canvas>
+        <div class="sea-crest"><img src="/images/sea/crest.webp" alt="" width="1536" height="961" decoding="async" fetchpriority="high"></div>
+        <canvas class="sea-flight" aria-hidden="true"></canvas>
         <div class="sea-band sea-near"></div>
         <canvas class="sea-spray" aria-hidden="true"></canvas>
         <div class="sea-veil"></div>
