@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a1017">
-  <meta name="description" content="Dark-mode Econ-CS field notes on public finance, code, AI systems, and practical learning.">
+  <meta name="description" content="Research notes on public finance, open-source software, AI experiments and browser games by Shoal/Rat.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Shoal/Rat Econ-CS Lab">
-  <meta property="og:description" content="Dark-mode Econ-CS field notes on public finance, code, AI systems, and practical learning.">
+  <meta property="og:description" content="Research notes on public finance, open-source software, AI experiments and browser games by Shoal/Rat.">
   <meta property="og:url" content="https://shoal-rat.github.io/">
   <meta property="og:site_name" content="Shoal/Rat Econ-CS Lab">
   <meta property="og:image" content="https://shoal-rat.github.io/images/og-ink-tide.jpg">
@@ -22,13 +22,12 @@
   <link rel="preload" as="image" href="/images/sea/mid.webp">
   <link rel="preload" as="image" href="/images/sea/far.webp">
   <link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
-  <link rel="stylesheet" href="/css/main.css">
-  <link rel="stylesheet" href="/css/sea.css">
-  <link rel="stylesheet" href="/css/home.css">
+  <link rel="stylesheet" href="/css/main.css?v=ink3">
+  <link rel="stylesheet" href="/css/sea.css?v=ink3">
+  <link rel="stylesheet" href="/css/home.css?v=ink3">
   <link rel="alternate" href="/atom.xml" title="Shoal/Rat Econ-CS Lab" type="application/atom+xml">
-  <script>document.documentElement.classList.add("js");</script>
-  <script defer src="/js/sea.js"></script>
-  <script defer src="/js/lab.js"></script>
+  <script defer src="/js/sea.js?v=ink3"></script>
+  <script defer src="/js/lab.js?v=ink3"></script>
   <title>Shoal/Rat Econ-CS Lab</title>
   <script defer src="/js/tide.js"></script>
 </head>
@@ -56,43 +55,75 @@
   <main id="main">
 
     <section class="hero" aria-labelledby="hero-title">
-      <div class="sea is-loading" id="sea" role="img" aria-label="Indigo woodblock night sea: a paper moon behind drifting mist, rows of waves rolling left, and a great breaking crest with leaping fish.">
+      <div class="sea" id="sea" role="img" aria-label="An indigo woodblock sea under a rising moon. A shoal of golden koi leaps through the spray.">
         <div class="sea-sky"></div>
-        <div class="sea-moon sea-layer"><img src="/images/sea/moon.webp" alt="" width="720" height="720" decoding="async"></div>
-        <div class="sea-mist sea-layer" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        <div class="sea-band sea-far sea-layer"><div class="sea-swell"><div class="sea-track"></div></div></div>
-        <div class="sea-band sea-mid sea-layer"><div class="sea-swell"><div class="sea-track"></div></div></div>
-        <div class="sea-crest sea-layer" data-sea-crest><img src="/images/sea/crest.webp" alt="" width="1536" height="961" decoding="async" fetchpriority="high"></div>
-        <div class="sea-fish" data-sea-fish></div>
-        <div class="sea-band sea-near sea-layer" data-sea-near><div class="sea-swell"><div class="sea-track"></div></div></div>
-        <div class="sea-spray" data-sea-spray></div>
+        <canvas class="sea-stars" aria-hidden="true"></canvas>
+        <div class="sea-moon">
+          <svg class="moon-dial" viewBox="-160 -160 320 320" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle r="109" stroke-opacity=".66" stroke-width=".7"/>
+            <circle r="116" stroke-dasharray="1 4.06" stroke-width="3" stroke-opacity=".5"/>
+            <circle r="141" stroke-opacity=".36" stroke-width=".65"/>
+            <g class="moon-orbit">
+              <path d="M-141 0A141 141 0 0 1 0-141 M141 0A141 141 0 0 1 0 141" stroke-width="1.1"/>
+              <path d="M-141-7l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="currentColor"/>
+              <circle cy="-141" r="3" fill="currentColor"/>
+              <circle cx="141" r="4.5" fill="#172943"/>
+            </g>
+          </svg>
+          <img src="/images/sea/moon.webp" alt="" width="720" height="720" decoding="async">
+        </div>
+        <div class="sea-mist" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="sea-band sea-far"></div>
+        <div class="sea-band sea-mid"></div>
+        <div class="sea-crest"><img src="/images/sea/crest.webp" alt="" width="1536" height="961" decoding="async" fetchpriority="high"></div>
+        <canvas class="sea-flight" aria-hidden="true"></canvas>
+        <div class="sea-band sea-near"></div>
+        <canvas class="sea-spray" aria-hidden="true"></canvas>
         <div class="sea-veil"></div>
       </div>
-      <button class="sea-button" id="sea-button" type="button" aria-label="Make the fish leap" title="wake the sea"></button>
-      <img class="hero-hanzi" src="/images/hanzi-gewuzhizhi.jpg" alt="" aria-hidden="true" width="299" height="840">
+      <img class="hero-hanzi" src="/images/hanzi-gewuzhizhi.jpg" alt="格物致知" lang="zh" width="299" height="840">
       <div class="hero-content">
-        <p class="eyebrow">~/econ-cs-lab :: ink-terminal</p>
-        <h1 id="hero-title">Shoal<span class="slash">/</span>Rat</h1>
-        <p class="hero-copy">A hacker-style notebook for public finance, computer science, GPT tooling, and the practical mechanics of learning in public.</p>
+        <p class="hero-kicker"><span aria-hidden="true"></span>Econ &amp; computer science</p>
+        <h1 id="hero-title" aria-label="Shoal/Rat"><span>Shoal</span><span class="slash">/</span><span>Rat</span></h1>
+        <p class="hero-copy">I study public finance and build software. Here I share my research notes, AI experiments and games.</p>
         <div class="hero-actions">
-          <a class="button primary" href="/archives/"><span>Read the notes</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
-          <a class="button" href="https://github.com/shoal-rat" target="_blank" rel="noopener"><i class="fab fa-github" aria-hidden="true"></i><span>GitHub</span></a>
-        </div>
-        <div class="hero-console" aria-label="Lab status">
-          <span class="prompt">$ git status --short</span>
-          <code>notes indexed / search local / stack econ+cs+ai</code>
+          <a class="button primary" href="#work"><span>Explore projects</span><i class="fa fa-arrow-down" aria-hidden="true"></i></a>
+          <a class="button" href="/archives/">Read the notes</a>
+          <a class="hero-github" href="https://github.com/shoal-rat" target="_blank" rel="noopener" aria-label="GitHub profile" title="GitHub"><i class="fab fa-github" aria-hidden="true"></i></a>
         </div>
       </div>
-      <span class="hero-hint" aria-hidden="true">tap the sea</span>
+      <div class="hero-deck">
+        <div class="hero-console" aria-label="Site terminal" hidden></div>
+        <div class="sea-controls" hidden>
+          <button class="sea-wake" id="sea-button" type="button" aria-label="Wake the sea and make the koi leap">
+            <svg width="28" height="20" viewBox="0 0 28 20" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true">
+              <path d="M1 7q3-4 6.5 0t6.5 0 6.5 0 6.5 0M1 13q3-4 6.5 0t6.5 0 6.5 0 6.5 0"/>
+            </svg>
+            Wake the sea
+          </button>
+          <button class="sea-light" type="button" aria-label="Switch to sunrise" title="Switch to sunrise">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6" aria-hidden="true">
+              <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g>
+              <path class="night" d="M20.9 14A9 9 0 0 1 10 3.1 9 9 0 1 0 20.9 14Z"/>
+            </svg>
+          </button>
+          <button class="sea-toggle" type="button" aria-label="Pause animation" title="Pause animation">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path class="pause" d="M4 2h2.5v12H4zm5.5 0H12v12H9.5z"/>
+              <path class="play" d="M4 2l10 6-10 6z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
     </section>
 
     <section class="ledger" aria-label="Site summary">
       <div class="ledger-row">
-        <p class="ledger-lede">Econ instincts, programming practice and AI tooling — each note written like a readable commit in a public learning repo.</p>
+        <p class="ledger-lede">From economic models to playable worlds.</p>
         <dl class="ledger-stats">
           <div><dt>field notes</dt><dd>05</dd></div>
-          <div><dt>public repos</dt><dd>24</dd></div>
-          <div><dt>tag channels</dt><dd>06</dd></div>
+          <div><dt>projects</dt><dd>24</dd></div>
+          <div><dt>tags</dt><dd>06</dd></div>
           <div><dt>live builds</dt><dd>05</dd></div>
         </dl>
       </div>
@@ -101,9 +132,8 @@
     <section class="section home-section" id="work">
       <div class="section-bar">
         <div class="section-head">
-          <p class="eyebrow"><span class="eyebrow-num">01</span> git remote -v</p>
-          <h2>Public projects with working notes</h2>
-          <p>The site indexes the public GitHub trail as repo cards, not just profile links.</p>
+          <p class="eyebrow"><span class="eyebrow-num">01</span> Projects</p>
+          <h2>Selected work</h2>
         </div>
         <a class="read-link section-link" href="/projects/"><span>All 24 projects</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
       </div>
@@ -118,7 +148,7 @@
             <span class="project-status">public</span>
           </div>
           <h3><a href="https://github.com/shoal-rat/quant-research-lab" target="_blank" rel="noopener">quant-research-lab</a></h3>
-          <p>Anime quant research club (v4): six students propose, backtest and audit trading ideas with an LLM brain, then paper-trade the survivors. A Python engine with point-in-time S&amp;P 500 data, next-open fills and real costs; rarity is the empirical-Bayes expected live Sharpe, behind deflated-Sharpe gates over every pull and a sealed lockbox.</p>
+          <p>Six AI students run a quant research club. They propose trades, challenge each other’s assumptions and backtest their ideas on historical S&amp;P 500 data. Only the strategies that survive the audit reach paper trading.</p>
           <div class="project-stack" aria-label="quant-research-lab stack">
             <span>Python</span><span>React</span><span>Vite</span><span>LLM agents</span><span>backtesting</span>
           </div>
@@ -190,14 +220,13 @@
     <section class="section home-section" id="live">
       <div class="section-bar">
         <div class="section-head">
-          <p class="eyebrow"><span class="eyebrow-num">02</span> ls ~/live</p>
-          <h2>Open it right here</h2>
-          <p>Playable builds hosted on this site. Nothing to install — they run in the browser.</p>
+          <p class="eyebrow"><span class="eyebrow-num">02</span> Playground</p>
+          <h2>Play in the browser</h2>
         </div>
       </div>
       <div class="live-grid">
         <a class="live-card" href="/majo-no-tabitabi/">
-          <span class="live-media"><img src="/majo-no-tabitabi/preview.webp" alt="" width="1280" height="720" loading="lazy"></span>
+          <span class="live-media"><img src="/majo-no-tabitabi/sea.webp" alt="" width="1920" height="1080" loading="lazy"></span>
           <span class="live-body">
             <span class="live-kind">3D adventure · fan game</span>
             <strong lang="zh-CN">魔女之旅 · 骑帚旅行</strong>
@@ -247,8 +276,8 @@
     <section class="section home-section" id="notes">
       <div class="section-bar">
         <div class="section-head">
-          <p class="eyebrow"><span class="eyebrow-num">03</span> ./latest</p>
-          <h2>Notes with executable edges</h2>
+          <p class="eyebrow"><span class="eyebrow-num">03</span> Notebook</p>
+          <h2>Field notes</h2>
         </div>
         <nav class="channel-list" aria-label="Note channels">
           <a href="/categories/Projects/">Projects <span>1</span></a>

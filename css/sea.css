@@ -1,10 +1,5 @@
-/* The living print — home hero.
-   Every plane is a separate woodblock cut from one generated series:
-   sky → mist → moon → far rows → fish → rolling swells → great crest →
-   spray → near swells. The sea bands are seamless tiles that drift left
-   with the crest's direction of travel at parallax speeds; everything is
-   compositor-only (transform / opacity) and pauses off-screen. */
-
+/* Ink tide. The static print is complete even if JS or canvas is unavailable.
+   The tide controller moves the plates and draws water, sky and wildlife. */
 body.is-home .site-header {
   position: fixed;
   left: 0;
@@ -12,52 +7,63 @@ body.is-home .site-header {
 }
 
 body.is-home .site-header.is-clear {
-  background: linear-gradient(180deg, rgba(8, 13, 20, 0.62), rgba(8, 13, 20, 0));
-  border-bottom-color: transparent;
+  background: linear-gradient(180deg, #050c16eb, #050c1677 54%, transparent);
+  border-bottom: 0;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
+body.is-home .is-clear .nav-links a:not(.is-active) { color: #d8d6ce; }
+body.is-home .is-clear .nav-links a:hover { color: #fff7dd; }
+
 .hero {
   position: relative;
-  min-height: max(660px, 100svh);
+  isolation: isolate;
   display: flex;
   align-items: center;
+  min-height: max(660px, 100svh);
   overflow: hidden;
-  isolation: isolate;
-  background: #0a1017;
+  background: #090f1a;
 }
 
-/* ---------------------------------------------------------------------
-   Scene container: query units (cqw / cqh) keep every plane proportional
-   --------------------------------------------------------------------- */
+.hero-content,
+.hero-deck {
+  width: min(var(--wrap), 100% - var(--gutter) * 2);
+  margin: 0 auto;
+}
 
 .sea {
   position: absolute;
   inset: 0;
   overflow: hidden;
   container-type: size;
-  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .sea > * {
   position: absolute;
+  pointer-events: none;
 }
 
 .sea-sky {
   inset: 0;
   background:
-    radial-gradient(ellipse 42cqw 46cqh at 70% 27%, rgba(134, 174, 211, 0.16), rgba(134, 174, 211, 0) 72%),
-    linear-gradient(180deg, #070c13 0%, #0a121c 30%, #0f1b2a 52%, #172a41 70%, #1d344f 80%, #142438 100%);
+    radial-gradient(ellipse 50% 60% at 71% 32%, #407ca251, transparent 80%),
+    linear-gradient(165deg, #060c16 8%, #10243c 39%, #2e5772 59%, #be9264 77%, #173143 90%);
 }
 
-/* ichimonji bokashi: the printer's dark band along the top of the sky */
 .sea-sky::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto;
-  height: 22cqh;
-  background: linear-gradient(180deg, rgba(4, 7, 11, 0.85), rgba(4, 7, 11, 0));
+  inset: 0;
+  background:
+    linear-gradient(180deg, #091526a6, transparent 15%),
+    linear-gradient(90deg, #0a1120ee, #0e1b32c4 36%, #0e1b3255 49%, transparent 63%),
+    radial-gradient(ellipse at 71% 38%, #ffedbc 3%, #ffb675 20%, transparent 45%),
+    linear-gradient(180deg, #1b263e 4%, #bc7966 26%, #ffd7a0 57%, #f27e54 71%);
+  opacity: var(--day, 0);
 }
 
 .sea-sky::after {
@@ -65,429 +71,479 @@ body.is-home .site-header.is-clear {
   position: absolute;
   inset: 0;
   background: url("/images/sea/grain.webp") repeat 0 0 / 256px 256px;
-  opacity: 0.55;
+  opacity: .58;
 }
 
-/* kasumi — flat mist bands printed across the sky, one crossing the moon */
-.sea-mist {
-  inset: 0;
-}
-
-.sea-mist i {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: var(--w);
-  height: var(--h);
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(var(--c, 222, 214, 190), 0), rgba(var(--c, 222, 214, 190), var(--a, 0.05)) 25%, rgba(var(--c, 222, 214, 190), var(--a, 0.05)) 75%, rgba(var(--c, 222, 214, 190), 0));
-  filter: blur(var(--blur, 6px));
-  animation: mist-drift var(--dur, 80s) ease-in-out var(--delay, 0s) infinite alternate;
-}
-
-/* a dark cloud band crossing the moon's lower third, Hiroshige-style */
-.sea-mist i:nth-child(1) { --x: 57cqw; --y: 23.2cqh; --w: 34cqw; --h: 2.1cqh; --c: 10, 18, 29; --a: 0.62; --blur: 2px; --dur: 70s; }
-.sea-mist i:nth-child(2) { --x: 60cqw; --y: 26.6cqh; --w: 26cqw; --h: 1cqh; --c: 10, 18, 29; --a: 0.5; --blur: 1.5px; --dur: 58s; --delay: -24s; }
-.sea-mist i:nth-child(3) { --x: 44cqw; --y: 22cqh; --w: 30cqw; --h: 4cqh; --a: 0.045; --blur: 9px; --dur: 90s; --delay: -40s; }
-.sea-mist i:nth-child(4) { --x: 70cqw; --y: 10cqh; --w: 30cqw; --h: 3cqh; --a: 0.035; --blur: 9px; --dur: 100s; --delay: -12s; }
+.sea-stars { inset: 0 0 auto; width: 100%; height: 72%; }
+.sea-flight { inset: auto 0 0; width: 100%; height: 60%; }
+.sea-spray { inset: 0; width: 100%; height: 100%; }
 
 .sea-moon {
-  right: 24cqw;
-  top: 15cqh;
-  width: clamp(104px, 21cqh, 236px);
+  top: 26%;
+  left: 71%;
+  width: min(22cqh, 18cqw, 268px);
   aspect-ratio: 1;
+  translate: -50% -50%;
 }
 
 .sea-moon::before {
   content: "";
   position: absolute;
-  inset: -70%;
+  inset: -115%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(238, 226, 196, 0.2) 0%, rgba(238, 226, 196, 0.07) 32%, rgba(238, 226, 196, 0) 62%);
-  animation: moon-breathe 11s ease-in-out infinite alternate;
+  background: radial-gradient(circle, #ffde9185 5%, #ffd99e38 25%, #ffe2bf0f 46%, transparent 70%);
 }
 
-.sea-moon img {
+.sea-moon::after {
+  content: "";
+  position: absolute;
+  inset: 1%;
+  background: url("/images/sea/grain.webp") 0 0 / 200px, linear-gradient(#fe743c, #d3331a 85%);
+  border-radius: 50%;
+  background-blend-mode: soft-light;
+  opacity: var(--day, 0);
+}
+
+.hero.is-running .sea-moon { pointer-events: auto; cursor: pointer; }
+.hero.is-running .sea-moon > * { pointer-events: none; }
+
+.moon-dial {
+  position: absolute;
+  width: 160%;
+  height: 160%;
+  top: -30%;
+  left: -30%;
+  color: #f2c984;
+  opacity: .81;
+}
+
+.sea-moon img,
+.sea-crest img {
   position: relative;
   width: 100%;
   height: 100%;
 }
 
-/* ---------------------------------------------------------------------
-   Sea bands — seamless tiles, parallax drift, gentle swell
-   --------------------------------------------------------------------- */
+.sea-mist { inset: 0; }
+
+.sea-mist i {
+  position: absolute;
+  display: block;
+  height: 1.2cqh;
+  background: linear-gradient(90deg, transparent, #132a42aa 33%, #132a4288 65%, transparent);
+  filter: blur(1.8px);
+  border-radius: 70%;
+}
+
+.sea-mist i:nth-child(1) { top: 30%; left: 60%; width: 31%; }
+.sea-mist i:nth-child(2) { top: 32.5%; left: 46%; width: 34%; height: .5cqh; }
+.sea-mist i:nth-child(3) {
+  top: 23%;
+  left: 43%;
+  width: 30%;
+  height: 3cqh;
+  background: linear-gradient(90deg, transparent, #ffd89d22, transparent);
+  filter: blur(8px);
+}
 
 .sea-band {
-  left: 0;
-  right: 0;
   bottom: -5cqh;
-}
-
-.sea-swell {
-  position: absolute;
-  inset: 0;
-  animation: sea-bob var(--bob-dur, 6s) ease-in-out var(--bob-delay, 0s) infinite alternate;
-}
-
-.sea-track {
-  position: absolute;
-  top: 0;
-  bottom: 0;
   left: 0;
-  width: calc(100cqw + var(--tile));
-  background-image: var(--img);
-  background-repeat: repeat-x;
-  background-position: 0 0;
-  background-size: var(--tile) 100%;
-  animation: sea-drift var(--drift-dur, 60s) linear infinite;
-  will-change: transform;
+  width: calc(100% + var(--tile) + 2px);
+  background: var(--ink) repeat-x left top / var(--tile) 100%;
 }
 
 .sea-far {
   height: 47cqh;
-  --tile: calc(47cqh * 2.2555);
-  --img: url("/images/sea/far.webp");
-  --drift-dur: 150s;
-  --bob-dur: 7.5s;
-  --bob-amp: -0.5cqh;
+  --tile: 106cqh;
+  --ink: url("/images/sea/far.webp");
 }
 
 .sea-mid {
   height: 39cqh;
-  --tile: calc(39cqh * 1.8049);
-  --img: url("/images/sea/mid.webp");
-  --drift-dur: 64s;
-  --bob-dur: 5.8s;
-  --bob-delay: -2.4s;
-  --bob-amp: -1.1cqh;
+  --tile: 70.4cqh;
+  --ink: url("/images/sea/mid.webp");
 }
 
 .sea-near {
   height: 26cqh;
-  --tile: calc(26cqh * 2.5222);
-  --img: url("/images/sea/near.webp");
-  --drift-dur: 34s;
-  --bob-dur: 4.6s;
-  --bob-delay: -1.1s;
-  --bob-amp: -1.5cqh;
+  --tile: 65.6cqh;
+  --ink: url("/images/sea/near.webp");
 }
-
-/* ---------------------------------------------------------------------
-   The great crest
-   --------------------------------------------------------------------- */
 
 .sea-crest {
   right: -5cqw;
-  bottom: 7cqh;
-  width: min(64cqw, 112cqh);
+  bottom: 6cqh;
+  width: min(64cqw, 110cqh);
   aspect-ratio: 1536 / 961;
-  transform-origin: 80% 100%;
-  animation: crest-sway 9s ease-in-out infinite alternate;
+  transform-origin: 75% 100%;
 }
 
-.sea-crest img {
-  width: 100%;
-  height: 100%;
-}
-
-.sea-fish,
-.sea-spray {
-  inset: 0;
-}
-
-.sea-fish img {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: clamp(60px, 9.6cqh, 118px);
-  height: auto;
-  opacity: 0;
-  filter: brightness(1.12) drop-shadow(0 0 1px rgba(8, 14, 22, 0.95)) drop-shadow(0 6px 10px rgba(3, 6, 10, 0.45));
-  will-change: transform, opacity;
-}
-
-.sea-spray i {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: var(--d, 6px);
-  height: var(--d, 6px);
-  margin: calc(var(--d, 6px) / -2) 0 0 calc(var(--d, 6px) / -2);
-  border-radius: 50%;
-  background: var(--foam);
-  box-shadow: 0 0 0 1px rgba(15, 26, 40, 0.85);
-  opacity: 0;
-  will-change: transform, opacity;
-}
-
-/* readable ground under the copy and a soft landing into the page */
 .sea-veil {
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(7, 11, 17, 0.72) 0%, rgba(7, 11, 17, 0.44) 26%, rgba(7, 11, 17, 0) 50%),
-    linear-gradient(0deg, var(--bg) 0%, rgba(13, 20, 29, 0) 13cqh);
-}
-
-.sea-layer {
-  transition: opacity 900ms ease;
-}
-
-.js .sea.is-loading .sea-layer {
-  opacity: 0;
-}
-
-.sea.is-paused *,
-.sea.is-paused *::before {
-  animation-play-state: paused !important;
-}
-
-@keyframes sea-drift {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(calc(-1 * var(--tile)), 0, 0); }
-}
-
-@keyframes sea-bob {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(0, var(--bob-amp, -1cqh), 0); }
-}
-
-@keyframes crest-sway {
-  from { transform: translate3d(0.6cqw, 0.4cqh, 0) rotate(-0.7deg); }
-  to { transform: translate3d(-0.4cqw, -1cqh, 0) rotate(0.6deg) scale(1.012); }
-}
-
-@keyframes mist-drift {
-  from { transform: translate3d(-4cqw, 0, 0); }
-  to { transform: translate3d(5cqw, 0, 0); }
-}
-
-@keyframes moon-breathe {
-  from { opacity: 0.7; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1.04); }
-}
-
-/* ---------------------------------------------------------------------
-   Hero copy
-   --------------------------------------------------------------------- */
-
-/* invisible control over the water; real button semantics */
-.sea-button {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  z-index: 3;
-  width: 58%;
-  height: 62%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.sea-button:focus-visible {
-  outline: 2px solid var(--vermilion);
-  outline-offset: -6px;
+    linear-gradient(90deg, #070e1ad9 0%, #091425b8 22%, #0b172a55 39%, transparent 56%),
+    linear-gradient(0deg, var(--bg), #0d141de0 5%, transparent 18%);
 }
 
 .hero-hanzi {
   position: absolute;
-  z-index: 4;
-  top: calc(var(--header-h) + 5vh);
+  top: calc(var(--header-h) + 6vh);
   right: clamp(1rem, 3.4vw, 3.5rem);
-  width: clamp(54px, 4.8vw, 80px);
+  width: clamp(44px, 3.8vw, 70px);
   height: auto;
   border-radius: 2px;
-  box-shadow: 0 10px 30px rgba(3, 6, 10, 0.55);
-  user-select: none;
+  box-shadow: 0 10px 30px #03060966;
   pointer-events: none;
 }
 
 .hero-content {
   position: relative;
-  z-index: 5;
-  width: min(var(--wrap), calc(100% - 2 * var(--gutter)));
-  margin: 0 auto;
-  padding: calc(var(--header-h) + 3.5rem) 0 clamp(4rem, 12vh, 8rem);
-  /* let clicks in empty areas fall through to the sea button below */
+  padding: calc(var(--header-h) + 2rem) 0 max(12rem, 26svh);
   pointer-events: none;
 }
 
-.hero-content a,
-.hero-content button,
-.hero-content .hero-console {
+.hero-content > * {
   pointer-events: auto;
+  width: fit-content;
+}
+
+.hero-kicker {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  margin: 0 0 1.3rem;
+  font: 500 .75rem/1.4 var(--font-terminal);
+  color: #ebc789;
+  text-transform: uppercase;
+  letter-spacing: .18em;
+}
+
+.hero-kicker span {
+  position: relative;
+  width: 2.8rem;
+  height: 1px;
+  background: currentColor;
+}
+
+.hero-kicker span::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: -2px;
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  rotate: 45deg;
 }
 
 .hero h1 {
-  max-width: 780px;
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(3.5rem, 8.4vw, 7.4rem);
-  line-height: 0.92;
-  letter-spacing: -0.025em;
-  text-shadow: 0 4px 40px rgba(4, 8, 13, 0.6);
+  margin: 0 0 0 -.045em;
+  font: 800 clamp(4rem, 8.65vw, 7.85rem)/1 var(--font-display);
+  letter-spacing: -.036em;
+  color: #f9efd9;
+  text-shadow: 0 4px 32px #04080d55;
+  white-space: nowrap;
 }
 
+.hero h1 span { display: inline-block; }
 .hero h1 .slash {
-  color: var(--vermilion);
-  font-weight: 700;
-  margin: 0 -0.02em;
+  color: #f16a49;
+  margin: 0 .006em;
+  transform-origin: bottom left;
 }
 
 .hero-copy {
-  max-width: 34rem;
+  max-width: min(29rem, 41vw);
   margin: 1.5rem 0 0;
-  color: #c9c5b4;
-  font-size: clamp(1.02rem, 1.3vw, 1.14rem);
-  line-height: 1.62;
-  text-shadow: 0 2px 16px rgba(4, 8, 13, 0.8);
+  color: #e0ded3;
+  font-size: clamp(1.05rem, 1.34vw, 1.23rem);
+  line-height: 1.55;
+  text-wrap: balance;
+  text-shadow: 0 2px 14px #04080dba;
 }
 
 .hero-actions {
   display: flex;
-  gap: 0.7rem;
+  align-items: center;
   flex-wrap: wrap;
+  gap: .72rem;
   margin-top: 2rem;
 }
 
-.hero-actions .button:not(.primary) {
-  background: rgba(10, 16, 23, 0.55);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+.hero-actions .button {
+  min-height: 3rem;
+  border-color: #ede6d64f;
+  background: #0b1828ba;
+  border-radius: .3rem;
 }
 
-.hero-console {
-  margin-top: 2.2rem;
+.hero-actions .button.primary {
+  background: #c84830;
+  border-color: #eb7653;
+  box-shadow: inset 0 1px 0 #ffdbb235, 0 10px 32px -12px #ef6c4080;
 }
 
-.hero-hint {
+.hero-actions .button:hover { background: #233448; }
+.hero-actions .button.primary:hover { background: #ae3824; }
+
+.hero-github {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  font-size: 1.4rem;
+}
+
+.hero-github:hover { color: #f5c681; }
+
+/* Console and playback share a stable lower edge. The log opens above it. */
+.hero-deck {
   position: absolute;
-  z-index: 5;
-  left: 50%;
-  bottom: 1.4rem;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  color: rgba(237, 230, 214, 0.55);
-  font-family: var(--font-terminal);
-  font-size: 0.7rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  inset: auto 0 max(1.35rem, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
   pointer-events: none;
 }
 
-.hero-hint::before {
-  content: "";
-  width: 1px;
-  height: 1.6rem;
-  background: linear-gradient(180deg, rgba(237, 230, 214, 0), rgba(237, 230, 214, 0.6));
-  animation: hint-fall 2.6s var(--ease-out) infinite;
-  transform-origin: top;
+.hero-deck > * { pointer-events: auto; }
+.hero-deck [hidden] { display: none; }
+
+.hero-console.lab-terminal {
+  width: min(31rem, 100%);
+  display: flex;
+  flex-direction: column-reverse;
+  background: #08121eee;
+  border-color: #eddebc44;
 }
 
-@keyframes hint-fall {
-  0% { transform: scaleY(0); opacity: 0; }
-  40% { transform: scaleY(1); opacity: 1; }
-  100% { transform: scaleY(1) translateY(0.6rem); opacity: 0; }
+.hero-console .terminal-chrome {
+  min-height: 44px;
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
 }
 
-/* ---------------------------------------------------------------------
-   Reduced motion: the print stays still; nothing drifts or leaps
-   --------------------------------------------------------------------- */
+.hero-console .terminal-lights { display: none; }
+
+.hero-console .terminal-window-title {
+  display: flex;
+  gap: .6rem;
+  align-items: center;
+  color: var(--text);
+}
+
+.hero-console .terminal-window-title::before {
+  content: ">_";
+  color: #edbf7b;
+  font-weight: 600;
+}
+
+.hero-console.is-collapsed {
+  width: auto;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.hero-console.is-hero-terminal.is-collapsed .terminal-chrome {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.hero-console .terminal-chrome {
+  grid-template-columns: auto 1fr auto;
+  position: relative;
+}
+
+.hero-console .terminal-chrome kbd { justify-self: end; }
+.hero-console .terminal-toggle { justify-self: end; }
+.hero-console.is-collapsed .terminal-toggle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: transparent;
+}
+
+.sea-controls {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+.sea-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .7rem;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  border: none;
+  font: 500 .78rem/1.3 var(--font-terminal);
+}
+
+.sea-wake svg { color: #edbf7b; }
+.sea-wake { margin-right: .6rem; }
+.hero.is-day .sun,
+.hero:not(.is-day) .night { display: none; }
+.sea-controls .sea-light,
+.sea-controls .sea-toggle {
+  width: 44px;
+  border-radius: 50%;
+  border: 1px solid #ede6d65c;
+  background: #0a121b80;
+}
+
+.sea-controls button:hover { color: #ffd998; border-color: currentColor; }
+.hero:not(.is-still) .play,
+.hero.is-still .pause { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sea *,
-  .sea *::before,
-  .hero-hint::before {
-    animation: none !important;
+  .sea-controls .sea-toggle, .sea-controls .sea-wake { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero.is-running .sea { cursor: crosshair; }
+  .hero.is-running :is(.sea-band, .sea-crest, .sea-moon) { will-change: transform; }
+
+  .hero-kicker,
+  .hero h1 span,
+  .hero-copy,
+  .hero-actions {
+    animation: take-ink .86s var(--ease-out) backwards;
   }
 
-  .sea-layer {
-    transition: none;
+  .hero h1 span:first-child { animation-delay: .05s; }
+  .hero h1 span.slash { animation: brush .62s .23s var(--ease-out) backwards; }
+  .hero h1 span:last-child { animation-delay: .17s; }
+  .hero-copy { animation-delay: .24s; }
+  .hero-actions { animation-delay: .31s; }
+  .hero-actions:focus-within { animation: none; }
+
+  .hero-actions i,
+  .sea-controls svg { transition: transform .45s var(--ease-out); }
+  .hero-actions a:hover i { transform: translateY(3px); }
+  .hero-actions .hero-github:hover i { transform: rotate(-10deg) scale(1.14); }
+  .sea-wake:hover svg { transform: translateY(-3px); }
+  .sea-light:hover svg { transform: rotate(-23deg); }
+
+  @keyframes take-ink {
+    from { opacity: 0; transform: translateY(18px); clip-path: inset(-20% -10% 100%); }
+    to { opacity: 1; transform: none; clip-path: inset(-20% -10% -30%); }
+  }
+  @keyframes brush {
+    from { clip-path: inset(-15% -20% 115%); transform: translate(6px, -10px); }
+    to { clip-path: inset(-15% -20% -15%); transform: none; }
   }
 }
 
-/* ---------------------------------------------------------------------
-   Responsive composition
-   --------------------------------------------------------------------- */
-
-@media (max-width: 1100px) {
-  .sea-crest {
-    width: min(78cqw, 104cqh);
-    right: -12cqw;
+@media (min-width: 1800px) {
+  .sea-moon { left: max(70%, 104cqw - 56cqh); }
+  .sea-crest { right: -4cqw; width: min(64cqw, 110cqh); }
+  .sea-veil {
+    background:
+      linear-gradient(90deg, #08101ced 0%, #091425ba 35%, transparent 56%),
+      linear-gradient(0deg, var(--bg), #0d141de0 5%, transparent 18%);
   }
+}
 
-  .sea-moon {
-    right: 20cqw;
-  }
+@media (min-width: 881px) and (max-width: 1100px) {
+  .sea-crest { width: min(75cqw, 106cqh); right: -12cqw; }
+  .hero-copy { max-width: 43vw; }
+  .hero-actions { gap: .45rem; }
+  .hero-actions .button { padding-inline: .9rem; }
 }
 
 @media (max-width: 880px) {
   .hero {
+    --water: clamp(310px, 49svh, 580px);
     align-items: flex-start;
   }
 
-  .hero-hanzi {
-    display: none;
-  }
+  .hero-hanzi { display: none; }
 
   .hero-content {
-    padding-top: calc(var(--header-h) + 3.8rem);
-    padding-bottom: 52svh;
+    padding: clamp(6.7rem, 13.8svh, 10rem) 0 calc(var(--water) + 2.2rem);
+  }
+
+  .hero h1 { font-size: min(16.7vw, 6.1rem); }
+  .hero-kicker { margin-bottom: .8rem; font-size: .68rem; }
+  .hero-copy { margin-top: 1rem; max-width: 29rem; font-size: 1.05rem; }
+  .hero-actions { margin-top: 1.35rem; gap: .55rem; }
+  .hero-actions .button { font-size: .9rem; padding-inline: .9rem; }
+  .hero-github { background: #0b1828b3; border-radius: 50%; }
+
+  .sea-sky {
+    background:
+      radial-gradient(ellipse 90% 40% at 66% 56%, #41718e77, transparent 76%),
+      linear-gradient(175deg, #060c16 4%, #0d2035 43%, #264865 64%, #b58b60 88%);
+  }
+
+  .sea-sky::before {
+    background:
+      linear-gradient(180deg, #08111efc 4%, #152036ed 32%, #5c394772 48%, transparent 64%),
+      radial-gradient(ellipse 80% 41% at 66% 61%, #ffecc8, #ffae70 62%, #9e5e54);
   }
 
   .sea-veil {
-    background:
-      linear-gradient(180deg, rgba(7, 11, 17, 0.6) 0%, rgba(7, 11, 17, 0.2) 45%, rgba(7, 11, 17, 0) 60%),
-      linear-gradient(0deg, var(--bg) 0%, rgba(13, 20, 29, 0) 10cqh);
+    background: linear-gradient(0deg, var(--bg), #0d141dd6 5%, transparent 14%);
   }
 
-  .sea-far { height: 38cqh; --tile: calc(38cqh * 2.2555); }
-  .sea-mid { height: 30cqh; --tile: calc(30cqh * 1.8049); }
-  .sea-near { height: 19cqh; --tile: calc(19cqh * 2.5222); }
+  .sea-mist i:nth-child(1) { top: calc(100% - var(--water) * .75); width: 45%; }
+  .sea-mist i:nth-child(2) { top: calc(100% - var(--water) * .78); width: 52%; }
+  .sea-mist i:nth-child(3) { top: calc(100% - var(--water) * .83); left: 10%; width: 57%; }
 
+  .sea-far { height: calc(var(--water) * .72); --tile: calc(var(--water) * 1.625); }
+  .sea-mid { height: calc(var(--water) * .59); --tile: calc(var(--water) * 1.065); }
+  .sea-near { height: calc(var(--water) * .42); --tile: calc(var(--water) * 1.059); }
   .sea-crest {
-    width: min(120cqw, 72cqh);
-    right: -30cqw;
     bottom: 5cqh;
+    width: min(123cqw, var(--water) * 1.14);
+    right: -15cqw;
   }
 
   .sea-moon {
-    right: 8cqw;
-    top: 35cqh;
-    width: clamp(84px, 13cqh, 160px);
+    left: 71%;
+    top: calc(100% - var(--water) * .875);
+    width: min(24cqw, var(--water) * .255);
   }
 
-  .sea-button {
-    width: 100%;
-    height: 44%;
-  }
-
-  .hero-hint {
-    display: none;
-  }
+  .hero-deck { bottom: max(.7rem, env(safe-area-inset-bottom)); }
+  .sea-controls { gap: .48rem; }
+  .sea-wake { margin-right: 0; }
+  .sea-controls button { font-size: .72rem; }
+  .hero-console:not(.is-collapsed) + .sea-controls { display: none; }
 }
 
-/* phones: the print and the headline carry the hero; the terminal stays
-   one keystroke away on every other page and via Ctrl + ` on desktop */
-@media (max-width: 560px) {
-  .hero-content .hero-console {
-    display: none;
-  }
+@media (max-width: 420px) {
+  .hero-actions { gap: .35rem; }
+  .hero-actions .button { padding-inline: .77rem; font-size: .85rem; min-height: 2.8rem; }
+  .hero-github { width: 2.5rem; }
+}
 
-  .hero-content {
-    padding-bottom: 48svh;
-  }
+@media (max-width: 360px) {
+  .hero-copy { font-size: .97rem; line-height: 1.4; }
+  .hero-actions .button { padding-inline: .56rem; font-size: .8rem; }
+  .hero-actions i.fa-arrow-down { display: none; }
+  .hero-kicker { letter-spacing: .13em; }
+  .sea-controls { gap: .25rem; }
+  .sea-wake svg { display: none; }
+}
 
-  /* hang the moon just under the buttons, whatever the phone's height */
-  .sea-moon {
-    right: 4cqw;
-    top: calc(100cqh - 48svh - 0.5rem);
-    width: clamp(64px, 11cqh, 110px);
+@media (max-width: 480px) and (max-height: 740px) {
+  .hero {
+    --water: max(270px, 44svh);
+    min-height: 100svh;
   }
+  .hero-content { padding-top: 5.8rem; }
+  .hero-copy { font-size: .98rem; line-height: 1.43; }
+  .hero-actions { margin-top: 1rem; }
 }

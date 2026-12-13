@@ -167,6 +167,34 @@
   color: var(--text);
 }
 
+/* Five live builds occupy two balanced rows. */
+@media (min-width: 881px) {
+  #live .live-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #live .live-card { grid-column: span 2; }
+  #live .live-card:nth-child(-n+2) { grid-column: span 3; }
+}
+
+.home-section .eyebrow {
+  align-items: center;
+  color: var(--gold);
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  margin: 0 0 .85rem;
+}
+
+.home-section .eyebrow::before {
+  order: 1;
+  margin: 0;
+  width: 3rem;
+  background: currentColor;
+}
+
+.home-section .eyebrow-num { color: #f18062; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .note-row:focus-visible::before { transform: scaleY(1); }
+}
+
 /* --- compact project cards ---------------------------------------------- */
 
 .home-projects .project-card {
@@ -324,6 +352,8 @@
     transform: none;
   }
 
+  .note-row:hover { padding-left: .4rem; }
+
   .note-row,
   .note-row::before {
     transition: none;
@@ -349,14 +379,6 @@
 
   .feature-media {
     aspect-ratio: 16 / 9;
-  }
-
-  .feature-body > p {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 5;
-    line-clamp: 5;
-    overflow: hidden;
   }
 
   .home-projects {

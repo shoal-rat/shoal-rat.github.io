@@ -1,362 +1,556 @@
-/* The living print — behaviour for the home hero.
-   CSS owns the continuous motion (tiles drifting, swells, crest sway, mist).
-   This file only adds the occasional events CSS cannot express: fish that
-   leap out of the near swell on real ballistic arcs, foam peeling off the
-   crest's lip, the loading fade, off-screen pausing, and the controller the
-   site terminal talks to (`wake` / `still`). */
+/* Ink tide — one clock for the whole print, including delayed jumps.
+   Positions use CSS pixels and time is in seconds of visible playback. */
 (function () {
   "use strict";
-
   const sea = document.getElementById("sea");
-  const hero = sea && sea.closest(".hero");
-  const button = document.getElementById("sea-button");
-  const crest = sea && sea.querySelector("[data-sea-crest]");
-  const near = sea && sea.querySelector("[data-sea-near]");
-  const fishLayer = sea && sea.querySelector("[data-sea-fish]");
-  const sprayLayer = sea && sea.querySelector("[data-sea-spray]");
+  if (!sea) return;
+  const hero = sea.closest(".hero");
+  const get = selector => hero.querySelector(selector);
   const header = document.querySelector(".site-header");
+  const controls = get(".sea-controls");
+  const toggle = get(".sea-toggle");
+  const light = get(".sea-light");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const phone = matchMedia("(max-width: 880px)");
+  const moon = get(".sea-moon");
+  const orbit = get(".moon-orbit");
+  const mist = [...hero.querySelectorAll(".sea-mist i")];
+  const crest = get(".sea-crest");
+  const layers = [...hero.querySelectorAll(".sea-band")];
+  const stars = get(".sea-stars")?.getContext("2d");
+  const flight = get(".sea-flight")?.getContext("2d");
+  const spray = get(".sea-spray")?.getContext("2d");
+  const tau = 2 * Math.PI;
+  const { sin, cos, min, max, sqrt } = Math;
+  const random = (a, b) => a + (b - a) * Math.random();
+  const clamp = (x, a, b) => min(b, max(a, x));
+  const move = (x, y) => "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) + "px,0)";
 
-  /* --- header: transparent while the print is behind it ----------------- */
-  if (header && document.body.classList.contains("is-home")) {
-    let queued = false;
-    const syncHeader = function () {
-      queued = false;
-      header.classList.toggle("is-clear", window.scrollY < 24);
-    };
-    window.addEventListener("scroll", function () {
-      if (!queued) {
-        queued = true;
-        window.requestAnimationFrame(syncHeader);
-      }
-    }, { passive: true });
-    syncHeader();
+  function headerState() {
+    header?.classList.toggle("is-clear", scrollY < 24);
+  }
+  addEventListener("scroll", headerState, { passive: true });
+  headerState();
+  if (!stars || !flight || !spray || !controls) return;
+
+  let w, h, size, lip, bands, water, cut;
+  let time = 0, last = 0, frame = 0, visible = true, paused = false;
+  let nextJump = 1.1, nextSpray = .2, nextStar = 3.5, nextWake = 0;
+  let pointerX = 0, pointerY = 0, x = 0, y = 0, scroll = 0;
+  let pulse = 0, meteor = null, fishDrawn = false;
+  let trailTime = 0, trailX = 0, trailY = 0;
+  let sunrise = false, day = 0, dayStart = 0, birdHeight = 0;
+  const fish = [], drops = [], rings = [], lights = [];
+
+  function resizeCanvas(ctx, ratio) {
+    const canvas = ctx.canvas;
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(canvas.clientHeight * ratio);
+    // Each canvas is a window into the same scene, including the cropped
+    // flight layer between the break and the foreground water.
+    ctx.setTransform(ratio, 0, 0, ratio, 0, -canvas.offsetTop * ratio);
   }
 
-  if (!sea || !hero || !crest || !near || !fishLayer || !sprayLayer) return;
-
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const FISH_SRC = "/images/sea/fish-2.webp";
-  const PRELOAD = [
-    "/images/sea/far.webp",
-    "/images/sea/mid.webp",
-    "/images/sea/near.webp",
-    FISH_SRC
-  ];
-
-  /* Leading edge of the crest's lip in the crest image's own 0..1 space:
-     the claw fingers that spray peels away from. */
-  const LIP = [
-    [0.30, 0.13], [0.27, 0.20], [0.25, 0.28], [0.24, 0.37],
-    [0.33, 0.09], [0.36, 0.07], [0.29, 0.45], [0.34, 0.52]
-  ];
-
-  let ready = false;
-  let visible = true;
-  let still = false;
-  let fishTimer = 0;
-  let sprayTimer = 0;
-  let activeFish = 0;
-
-  function rand(min, max) {
-    return min + Math.random() * (max - min);
-  }
-
-  function running() {
-    return ready && visible && !still && !document.hidden && !reduced.matches;
-  }
-
-  function seaRect() {
-    return sea.getBoundingClientRect();
-  }
-
-  function local(rect, base) {
-    return {
-      left: rect.left - base.left,
-      top: rect.top - base.top,
-      width: rect.width,
-      height: rect.height
-    };
-  }
-
-  /* --- foam droplets ------------------------------------------------------ */
-
-  function droplet(x, y, vx, vy, gravity, duration, size, delay) {
-    const dot = document.createElement("i");
-    dot.style.setProperty("--d", size.toFixed(1) + "px");
-    sprayLayer.appendChild(dot);
-    const frames = [];
-    const steps = 10;
-    for (let step = 0; step <= steps; step += 1) {
-      const t = step / steps;
-      const seconds = t * duration / 1000;
-      const px = x + vx * seconds;
-      const py = y + vy * seconds + 0.5 * gravity * seconds * seconds;
-      const fade = t < 0.12 ? t / 0.12 : Math.pow(1 - (t - 0.12) / 0.88, 1.4);
-      frames.push({
-        offset: t,
-        transform: "translate3d(" + px.toFixed(1) + "px," + py.toFixed(1) + "px,0) scale(" + (1 - t * 0.35).toFixed(3) + ")",
-        opacity: Math.max(0, Math.min(1, fade)).toFixed(3)
-      });
-    }
-    const animation = dot.animate(frames, {
-      duration: duration,
-      delay: delay || 0,
-      easing: "linear",
-      fill: "both"
+  function measure() {
+    w = sea.clientWidth;
+    h = sea.clientHeight;
+    if (!w || !h) return;
+    size = clamp(min(w / 1000, h / 820), .58, 1.32);
+    const ratio = min(devicePixelRatio || 1, 2, sqrt(2100000 / (w * h)));
+    for (const ctx of [stars, spray, flight]) resizeCanvas(ctx, ratio);
+    cut = flight.canvas.offsetTop;
+    birdHeight = moon.offsetTop - .026 * h;
+    lip = { x: crest.offsetLeft, y: crest.offsetTop, w: crest.offsetWidth, h: crest.offsetHeight };
+    bands = layers.map((node, i) => {
+      // Round to whole pixels so the background's repeat and the wrap agree.
+      const tile = Math.round(node.offsetHeight * [2.2555, 1.8049, 2.5222][i]);
+      node.style.setProperty("--tile", tile + "px");
+      return { node, tile, y: node.offsetTop, h: node.offsetHeight, dx: 0, dy: 0 };
     });
-    animation.onfinish = animation.oncancel = function () { dot.remove(); };
+    water = bands[2];
+    fish.length = drops.length = rings.length = lights.length = 0;
+    meteor = null;
+    pulse = 0;
+    nextJump = min(nextJump, time + 2);
+    drawSky();
+    paint(0);
   }
 
-  function splash(x, y, direction, strength) {
-    const count = Math.round(6 + strength * 5);
-    for (let index = 0; index < count; index += 1) {
-      droplet(
-        x + rand(-10, 10),
-        y + rand(-4, 4),
-        rand(-70, 70) + direction * rand(20, 70),
-        -rand(90, 190) * (0.7 + strength * 0.5),
-        rand(520, 680),
-        rand(620, 900),
-        rand(2.8, 6.4),
-        rand(0, 60)
-      );
-    }
+  function sparkle(ctx, px, py, radius) {
+    ctx.beginPath();
+    ctx.moveTo(px, py - radius);
+    ctx.quadraticCurveTo(px + .08 * radius, py, px + .78 * radius, py);
+    ctx.quadraticCurveTo(px, py, px, py + radius);
+    ctx.quadraticCurveTo(px, py, px - .78 * radius, py);
+    ctx.quadraticCurveTo(px, py, px, py - radius);
+    ctx.fill();
   }
 
-  function crestSpray(count) {
-    const base = seaRect();
-    const box = local(crest.getBoundingClientRect(), base);
-    if (!box.width) return;
-    for (let index = 0; index < count; index += 1) {
-      const lip = LIP[Math.floor(Math.random() * LIP.length)];
-      droplet(
-        box.left + box.width * lip[0] + rand(-8, 8),
-        box.top + box.height * lip[1] + rand(-8, 8),
-        -rand(30, 110),
-        -rand(5, 60),
-        rand(90, 170),
-        rand(1300, 2200),
-        rand(2.6, 6.2),
-        rand(0, 380)
-      );
-    }
-  }
-
-  /* --- fish ----------------------------------------------------------------
-     Constant horizontal speed and a parabolic height: a real ballistic arc.
-     The sprite faces left, so its rotation is the path tangent minus 180°.
-     It starts and ends inside the near swell, which hides it on both ends. */
-
-  function leap(options) {
-    const opts = options || {};
-    const base = seaRect();
-    const water = local(near.getBoundingClientRect(), base);
-    if (!base.width || !water.height) return false;
-
-    const narrow = base.width < 880;
-    const fish = document.createElement("img");
-    fish.src = FISH_SRC;
-    fish.alt = "";
-    fish.decoding = "async";
-    fishLayer.appendChild(fish);
-    const fishWidth = fish.getBoundingClientRect().width || 56;
-    const fishHeight = fishWidth * 166 / 360;
-
-    const surface = water.top + water.height * 0.2;
-    const x0 = opts.x != null ? opts.x : base.width * (narrow ? rand(0.4, 0.8) : rand(0.55, 0.66));
-    const y0 = water.top + water.height * 0.62;
-    const travel = base.width * (narrow ? rand(0.12, 0.2) : rand(0.07, 0.12)) * (opts.scale || 1);
-    const rise = base.height * (narrow ? rand(0.13, 0.18) : rand(0.17, 0.23)) * (opts.scale || 1);
-    const apex = surface - rise;
-    const lift = apex - y0; // negative
-    const duration = rand(1650, 2100) * Math.sqrt(opts.scale || 1);
-
-    const frames = [];
-    const steps = 24;
-    let previous;
-    for (let step = 0; step <= steps; step += 1) {
-      const t = step / steps;
-      const x = x0 - travel * t;
-      const y = y0 + lift * 4 * t * (1 - t);
-      const angle = Math.atan2(lift * 4 * (1 - 2 * t), -travel) * 180 / Math.PI;
-      let rotation = angle - 180;
-      if (previous != null) {
-        while (rotation - previous > 180) rotation -= 360;
-        while (rotation - previous < -180) rotation += 360;
+  function drawSky() {
+    // Fixed seed keeps the star field stable across zoom and orientation changes.
+    let seed = 469;
+    const unit = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
+    const count = clamp(w * h / 4300, 80, 420);
+    stars.fillStyle = "#ffdfab";
+    for (let i = 0; i < count; i++) {
+      const px = unit() * w, py = (.055 + unit() * .63) * h;
+      const radius = .32 + unit() ** 4 * 1.12;
+      if (px < (phone.matches ? .87 : .51) * w && py < (phone.matches ? .46 : .56) * h) continue;
+      stars.globalAlpha = .18 + unit() * .63;
+      stars.beginPath();
+      stars.arc(px, py, radius, 0, tau);
+      stars.fill();
+      if (radius > 1.17) {
+        sparkle(stars, px, py, radius * 3.2);
+        lights.push({ px, py, radius, phase: unit() * tau });
       }
-      previous = rotation;
-      frames.push({
-        offset: t,
-        transform: "translate3d(" + (x - fishWidth / 2).toFixed(1) + "px," + (y - fishHeight / 2).toFixed(1) + "px,0) rotate(" + rotation.toFixed(1) + "deg)",
-        opacity: 1
+    }
+    stars.globalAlpha = 1;
+  }
+
+  function setDay(value) {
+    day = value;
+    sea.style.setProperty("--day", day.toFixed(4));
+    stars.canvas.style.opacity = 1 - day;
+  }
+
+  function changeLight() {
+    sunrise = !sunrise;
+    if (sunrise) dayStart = time;
+    const label = sunrise ? "Switch to moonlight" : "Switch to sunrise";
+    light.title = label;
+    light.setAttribute("aria-label", label);
+    moon.title = label;
+    hero.classList.toggle("is-day", sunrise);
+    sea.setAttribute("aria-label", sunrise
+      ? "Sunrise over a woodblock sea with a vermilion sun and flying gulls."
+      : "Moonlight over a woodblock sea with leaping koi.");
+    if (!frame) {
+      setDay(Number(sunrise));
+      paint(0);
+    }
+  }
+
+  // Wing tips lag the shoulder on the downstroke. Long glides interrupt the
+  // beats as the birds cross the light between the cloud bands.
+  function gulls() {
+    const progress = ((time - dayStart) % 23) / 12;
+    if (progress > 1) return;
+    const span = 17 * size;
+    spray.fillStyle = "#192439";
+    spray.globalAlpha = day * .91 * min(1, progress * 6, (1 - progress) * 5);
+    for (let i = 0; i < 4; i++) {
+      const px = w * (1 - progress * .58) + span * i * 2.2;
+      const py = birdHeight + span * (sin(time * .85 + i) * .65 + (i % 2 ? -.8 : .7));
+      const phase = time * (5.8 + i * .21) + i;
+      const beat = max(0, sin(time * 1.3 + i)) * .8;
+      const joint = 5 + beat * sin(phase) * 6;
+      const tip = 2 + beat * sin(phase - .94) * 13;
+      spray.save();
+      spray.translate(px, py);
+      spray.scale(size * (1 - i * .1), size * (1 - i * .1));
+      spray.beginPath();
+      spray.moveTo(-18, -tip);
+      spray.quadraticCurveTo(-10, -joint - 5, 0, -1);
+      spray.quadraticCurveTo(7, -joint - 4, 18, -tip);
+      spray.quadraticCurveTo(9, -joint, 0, 2);
+      spray.quadraticCurveTo(-10, -joint, -18, -tip);
+      spray.fill();
+      spray.restore();
+    }
+    spray.globalAlpha = 1;
+  }
+
+  function skyLight() {
+    spray.fillStyle = "#ffe1a4";
+    for (const light of lights) {
+      const gleam = max(0, sin(time * 1.57 + light.phase)) ** 6;
+      if (gleam < .05) continue;
+      spray.globalAlpha = .86 * gleam;
+      sparkle(spray, light.px, light.py, light.radius * (3 + gleam * 2));
+    }
+    if (time >= nextStar) {
+      meteor = { at: time, x: random(.72, .98) * w, y: h * (phone.matches ? .46 : .105) };
+      nextStar = time + random(10, 21);
+    }
+    if (meteor) {
+      const age = time - meteor.at;
+      const px = meteor.x - age * 340 * size;
+      const py = meteor.y + age * 125 * size;
+      const tail = min(1, age * 4) * size;
+      const gradient = spray.createLinearGradient(px, py, px + 136 * tail, py - 50 * tail);
+      gradient.addColorStop(0, "#fff2ce");
+      gradient.addColorStop(1, "#ffdb9d00");
+      spray.fillStyle = gradient;
+      spray.globalAlpha = max(0, sin(age / 1.45 * Math.PI)) ** 2;
+      spray.beginPath();
+      spray.moveTo(px, py - 1.1);
+      spray.lineTo(px + 136 * tail, py - 50 * tail);
+      spray.lineTo(px, py + 1.1);
+      spray.fill();
+      sparkle(spray, px, py, 4);
+      if (age > 1.45) meteor = null;
+    }
+    spray.globalAlpha = 1;
+  }
+
+  function tide(dt) {
+    // Distant planes lag behind the pointer. Two swells of different periods
+    // add orbital motion to the current, so adjacent peaks never march in sync.
+    const ease = 1 - Math.exp(-dt * 4.5);
+    x += (pointerX - x) * ease;
+    y += (pointerY - y) * ease;
+    scroll += (clamp(scrollY / h, 0, 1) - scroll) * ease;
+    pulse *= Math.exp(-dt * 2.15);
+    moon.style.transform = move(-x * 9, scroll * h * .14 - y * 6 + 2.4 * sin(time * .54));
+    orbit.style.transform = "rotate(" + (time * 2.36 - 12) + "deg)";
+    mist.forEach((cloud, i) => {
+      cloud.style.transform = move(w * .078 * sin(time * (.13 + i * .052) + i * 1.45) - x * 14, h * scroll * .1);
+    });
+    bands.forEach((band, i) => {
+      const phase = time * (.85 + i * .27) + 2.2 * i;
+      const amp = band.h * (.012 + i * .01);
+      const orbital = sin(phase) + .52 * sin(phase * 1.67 - i);
+      const current = time * [.009, .021, .039][i] + .09 * i;
+      const offset = current * band.tile + amp * orbital - x * (i + 1) * 5;
+      band.dx = -((offset % band.tile + band.tile) % band.tile);
+      band.dy = amp * (cos(phase) + .6 * cos(phase * 1.67 - i) - pulse) +
+        y * (i + 1) * 2 + scroll * h * (.048 - .029 * i);
+      band.node.style.transform = move(band.dx, band.dy);
+    });
+    const phase = time * 1.12 + .48 * sin(time * .74);
+    const surge = sin(phase) + .45 * sin(time * 1.87 + 1) + .85 * pulse;
+    const dx = lip.w * .022 * cos(phase) - lip.w * .013 * surge + x * 11;
+    const dy = -lip.h * .032 * surge + y * 7 + scroll * h * .022;
+    const angle = .025 * sin(phase - 1.25) - .018 * pulse;
+    crest.style.transform = move(dx, dy) + " rotate(" + angle + "rad)";
+    if (dt && time >= nextSpray) {
+      // Project a point on the breaking lip around the plate's CSS pivot.
+      const a = random(0, 1);
+      const u = (.235 + .12 * a * a - .75) * lip.w;
+      const v = (.36 - .29 * a - 1) * lip.h;
+      const px = lip.x + dx + .75 * lip.w + u * cos(angle) - v * sin(angle);
+      const py = lip.y + dy + lip.h + u * sin(angle) + v * cos(angle);
+      for (let i = 0; i < 3; i++) {
+        droplet(px, py, random(-146, -42), random(-114, -20), 176, random(.85, 1.65), i === 0 && a > .6);
+      }
+      nextSpray = time + clamp(.14 - surge * .065, .048, .24);
+    }
+  }
+
+  // The near print's foam ridge sits higher towards the middle of each tile.
+  function surface(px) {
+    const phase = (px - water.dx) / water.tile;
+    return water.y + water.dy + water.h * (.137 + .063 * cos(tau * phase));
+  }
+
+  function droplet(px, py, vx, vy, gravity, life, gold) {
+    if (drops.length >= 150) return;
+    drops.push({ px, py, vx: vx * size, vy: vy * size, gravity: gravity * size,
+      life, age: 0, r: random(1.5, 3.5) * size, gold });
+  }
+
+  function ripple(px, py, radius, flat) {
+    if (rings.length >= 14) rings.shift();
+    rings.push({ px, py, radius, flat, age: 0 });
+  }
+
+  function splash(px, py, direction, landing) {
+    ripple(px, py, (landing ? 100 : 68) * size, true);
+    for (let i = 0; i < (landing ? 19 : 11); i++) {
+      droplet(px + random(-7, 7), py, random(-140, 140) + direction * 60,
+        -random(92, landing ? 345 : 230), 760, random(.42, .94), i % 4 === 0);
+    }
+  }
+
+  function foam(dt) {
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const d = drops[i];
+      const t = d.age += dt;
+      if (t >= d.life) {
+        drops.splice(i, 1);
+        continue;
+      }
+      const px = d.px + t * d.vx;
+      const py = d.py + t * (d.vy + .5 * t * d.gravity);
+      spray.globalAlpha = (1 - (t / d.life) ** 1.7) * .94;
+      spray.fillStyle = d.gold ? "#ffc466" : "#fff1d0";
+      if (d.gold) {
+        sparkle(spray, px, py, d.r * 2.2);
+      } else {
+        spray.beginPath();
+        spray.ellipse(px, py, d.r, d.r * .72, Math.atan2(d.vy + d.gravity * t, d.vx), 0, tau);
+        spray.fill();
+      }
+    }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const ring = rings[i];
+      ring.age += dt;
+      if (ring.age > 1.48) {
+        rings.splice(i, 1);
+        continue;
+      }
+      for (let j = 0; j < 3; j++) {
+        const t = ring.age - .16 * j;
+        if (t <= 0 || t >= 1.15) continue;
+        const radius = ring.radius * (1 - (1 - t / 1.15) ** 2);
+        spray.globalAlpha = (1 - t / 1.15) ** 1.6;
+        spray.lineWidth = (j === 0 ? 2.2 : 1.3) * size;
+        spray.strokeStyle = j === 1 ? "#f3ad5e" : "#fff1bf";
+        spray.beginPath();
+        spray.ellipse(ring.px, ring.py, radius, radius * (ring.flat ? .18 : .84), 0, 0, tau);
+        spray.stroke();
+      }
+    }
+    spray.globalAlpha = 1;
+  }
+
+  // Local coordinates follow the spine. The forked caudal fin sweeps behind
+  // the peduncle while the pectoral fin fans out as the fish rolls at the apex.
+  const ink = "#162435";
+  const paper = "#fff0c5";
+  const body = new Path2D("M-29-5Q-14-13 8-15Q34-19 49-3Q54 3 43 7Q28 18 7 15Q-9 14-29 5Z");
+  const dorsal = new Path2D("M11-13Q-3-26-19-23Q-13-19-23-9Z");
+  const pectoral = new Path2D("M0 0Q-3 11-19 17Q-20 4-9-1Z");
+  const markings = new Path2D("M-22-6Q-9-9-4-1Q7 6 10-5Q16-14 11-17L-21-18Z M27-17Q19-5 31-2Q40 1 42-11Z M-8 9Q-3 4 0 9L1 17H-8Z");
+  const gills = new Path2D("M24-10Q15-3 23 10M48 2Q44 2 42 4M46 5Q47 10 53 10");
+  const tail = new Path2D("M0-4C-12-6-18-23-39-22Q-28-8-32 0Q-30 10-41 21C-20 24-13 6 0 4Z");
+  const rays = new Path2D("M-3-2L-30-16M-3 2L-32 15M-8 0L-30 0");
+  const colors = ["#e65631", "#edaa34", "#da4931"];
+  function koi(f, px, py, angle, phase) {
+    const ctx = flight;
+    const accent = colors[f.color];
+    const beat = sin(phase * 15 + f.color);
+    const scale = f.length / 122;
+    function paintPath(path, fill) {
+      ctx.fillStyle = fill;
+      ctx.fill(path);
+      ctx.stroke(path);
+    }
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(angle * f.dir);
+    ctx.scale(scale * f.dir, scale);
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.8;
+    ctx.save();
+    ctx.translate(-27, 0);
+    ctx.rotate(.36 * beat + .22 * cos(phase * 5));
+    ctx.scale(1, .88 + .12 * cos(phase * 16));
+    paintPath(tail, "#ffb45c");
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2.3;
+    ctx.stroke(rays);
+    ctx.restore();
+    paintPath(dorsal, accent);
+    paintPath(body, f.color === 1 ? "#ffdb7d" : paper);
+    ctx.save();
+    ctx.clip(body);
+    ctx.fillStyle = accent;
+    ctx.fill(markings);
+    ctx.strokeStyle = "#9a531f80";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    for (let r = -1; r <= 1; r++) {
+      for (let a = -16; a < 16; a += 7) {
+        const u = a + (r ? 3.5 : 0);
+        ctx.moveTo(u, r * 6 - 3);
+        ctx.quadraticCurveTo(u - 5, r * 6, u, r * 6 + 3);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+    ctx.lineWidth = 1.4;
+    ctx.stroke(gills);
+    ctx.beginPath();
+    ctx.arc(36, -4, 3.5, 0, tau);
+    ctx.fillStyle = ink;
+    ctx.fill();
+    ctx.fillStyle = paper;
+    ctx.fillRect(36, -6, 1.7, 1.7);
+    ctx.translate(17, 6);
+    ctx.rotate(.19 * beat);
+    ctx.scale(1, .72 + .35 * sin(phase * Math.PI));
+    paintPath(pectoral, "#f79949");
+    ctx.restore();
+  }
+
+  function school(center, count, boost) {
+    const dir = center < w * .42 ? 1 : -1;
+    let delay = 0;
+    for (let i = 0; i < count && fish.length < 6; i++) {
+      const factor = i ? random(.57, .85) : 1;
+      const travel = min(w * .51, random(285, 374) * size) * factor;
+      const mid = clamp(center - dir * i * 40 * size, travel / 2 + 16, w - travel / 2 - 16);
+      const rise = min(h * (phone.matches ? .18 : .25), 213 * size) * factor * boost;
+      const duration = sqrt(8 * rise / (852 * size));
+      fish.push({
+        launch: time + delay, start: mid - dir * travel / 2, dir, travel, rise, duration,
+        length: 125 * size * factor, color: i % 3, out: false, landed: false
       });
+      delay += random(.18, .37);
     }
-
-    activeFish += 1;
-    const animation = fish.animate(frames, { duration: duration, easing: "linear", fill: "both" });
-    animation.onfinish = animation.oncancel = function () {
-      fish.remove();
-      activeFish = Math.max(0, activeFish - 1);
-    };
-
-    /* splash where the arc crosses the swell's surface, up and down */
-    const k = (surface - y0) / lift;
-    if (k > 0 && k < 1) {
-      const tUp = (1 - Math.sqrt(1 - k)) / 2;
-      const tDown = 1 - tUp;
-      window.setTimeout(function () {
-        splash(x0 - travel * tUp, surface, -1, 0.6);
-      }, duration * tUp);
-      window.setTimeout(function () {
-        splash(x0 - travel * tDown, surface, -1, 1);
-      }, duration * tDown);
-    }
-    return true;
+    nextJump = time + random(6.5, 11.5);
   }
 
-  function school() {
-    const base = seaRect();
-    const x = base.width * (base.width < 880 ? rand(0.5, 0.75) : rand(0.56, 0.64));
-    leap({ x: x, scale: 1 });
-    window.setTimeout(function () { leap({ x: x + base.width * 0.035, scale: 0.8 }); }, 260);
-    if (Math.random() > 0.45) {
-      window.setTimeout(function () { leap({ x: x - base.width * 0.03, scale: 0.65 }); }, 520);
-    }
-  }
-
-  /* --- schedulers ------------------------------------------------------------ */
-
-  function scheduleFish(delay) {
-    window.clearTimeout(fishTimer);
-    fishTimer = window.setTimeout(function () {
-      if (running() && activeFish === 0) {
-        if (Math.random() > 0.72) school();
-        else leap();
+  function swim(dt) {
+    if (!fish.length && !fishDrawn) return;
+    flight.clearRect(0, cut, w, h - cut);
+    fishDrawn = fish.length > 0;
+    for (let i = fish.length - 1; i >= 0; i--) {
+      const f = fish[i];
+      const phase = (time - f.launch) / f.duration;
+      if (phase < -.11) continue;
+      if (phase > 1.14) {
+        fish.splice(i, 1);
+        continue;
       }
-      scheduleFish(rand(7000, 12500));
-    }, delay);
-  }
-
-  function scheduleSpray(delay) {
-    window.clearTimeout(sprayTimer);
-    sprayTimer = window.setTimeout(function () {
-      if (running()) crestSpray(Math.round(rand(3, 7)));
-      scheduleSpray(rand(1600, 3200));
-    }, delay);
-  }
-
-  function syncPaused() {
-    sea.classList.toggle("is-paused", !visible || still || document.hidden);
-  }
-
-  /* --- controller shared with the site terminal ----------------------------- */
-
-  function wake() {
-    if (!ready) return "loading";
-    const wasStill = still;
-    still = false;
-    syncPaused();
-    if (reduced.matches) return "reduced";
-    school();
-    crestSpray(8);
-    if (wasStill) {
-      scheduleFish(rand(6000, 9000));
-      scheduleSpray(900);
+      const px = f.start + f.dir * f.travel * phase;
+      const level = surface(px);
+      if (f.base == null) f.base = level;
+      const py = f.base - 4 * f.rise * phase * (1 - phase);
+      const slope = 4 * f.rise * (2 * phase - 1);
+      if (py <= level && !f.out) {
+        f.out = true;
+        splash(px, level, f.dir, false);
+      } else if (f.out && py > level && !f.landed && phase > .5) {
+        f.landed = true;
+        splash(px, level, f.dir, true);
+      }
+      if (dt && f.out && !f.landed && Math.random() < dt * 19) {
+        droplet(px - f.dir * f.length * .23, py, -f.dir * 40, random(-42, 20), 520, .53, true);
+      }
+      koi(f, px, py, Math.atan2(slope, f.travel), phase);
     }
-    return true;
+  }
+
+  function paint(dt) {
+    spray.clearRect(0, 0, w, h);
+    tide(dt);
+    if (day !== Number(sunrise)) {
+      const delta = Number(sunrise) - day;
+      setDay(motion.matches || Math.abs(delta) < .001 ? Number(sunrise) : day + delta * (1 - Math.exp(-3.2 * dt)));
+    }
+    if (motion.matches) return;
+    if (dt && time >= nextJump && !fish.length) {
+      const middle = phone.matches ? random(.36, .58) : random(.54, .68);
+      school(w * middle, time < 3 ? 3 : Math.ceil(random(0, 2.4)), 1);
+    }
+    if (day < .5) skyLight();
+    if (day > 0) gulls();
+    swim(dt);
+    foam(dt);
+  }
+
+  function tick(now) {
+    // Clamp the first step after a slow frame. No background catch-up bursts.
+    if (last && now - last < 15) {
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    const dt = last ? min((now - last) / 1000, .05) : 0;
+    last = now;
+    time += dt;
+    paint(dt);
+    frame = requestAnimationFrame(tick);
+  }
+
+  function sync() {
+    const running = !paused && visible && !document.hidden && !motion.matches;
+    controls.hidden = false;
+    hero.classList.toggle("is-running", running);
+    hero.classList.toggle("is-still", paused);
+    const label = paused ? "Resume animation" : "Pause animation";
+    toggle.setAttribute("aria-label", label);
+    toggle.title = label;
+    if (running && !frame) {
+      last = 0;
+      frame = requestAnimationFrame(tick);
+    } else if (!running && frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
   }
 
   function settle() {
-    if (!ready) return "loading";
-    if (still) return false;
-    still = true;
-    syncPaused();
+    if (paused || motion.matches) return false;
+    paused = true;
+    sync();
     return "settled";
   }
 
+  function wake(px = w * (phone.matches ? .43 : .61), py = surface(px)) {
+    if (motion.matches) return "reduced";
+    paused = false;
+    sync();
+    if (!visible || document.hidden || time < nextWake) return "busy";
+    nextWake = time + .38;
+    pulse = 1;
+    ripple(px, py, 132 * size, false);
+    for (let i = 0; i < 18; i++) {
+      const angle = tau * i / 18;
+      const speed = random(80, 230);
+      droplet(px, py, speed * cos(angle), speed * sin(angle) - 40, 270, .85, true);
+    }
+    school(px, 3, 1.17);
+    return true;
+  }
+
+  // Keep both interfaces used by the site terminal.
   window.__sea = {
-    get state() {
-      if (!ready) return "loading";
-      if (reduced.matches) return "reduced";
-      return still ? "still" : "alive";
-    },
-    play: wake,
-    settle: settle
+    get state() { return motion.matches ? "reduced" : paused ? "still" : "alive"; },
+    play: () => wake(), settle
   };
-  window.__setSea = function (alive) {
-    return alive ? wake() : settle();
-  };
+  window.__setSea = alive => alive ? wake() : settle();
 
-  button.addEventListener("click", function () {
-    if (reduced.matches || !ready) return;
-    if (still) {
-      wake();
-      return;
+  light.addEventListener("click", changeLight);
+  moon.title = light.title;
+  get("#sea-button").addEventListener("click", () => wake());
+  toggle.addEventListener("click", () => {
+    paused = !paused;
+    sync();
+  });
+  sea.addEventListener("click", event => {
+    if (motion.matches || paused) return;
+    if (moon.contains(event.target)) return changeLight();
+    const rect = sea.getBoundingClientRect();
+    wake(event.clientX - rect.left, event.clientY - rect.top);
+  });
+  hero.addEventListener("pointermove", event => {
+    if (!frame || event.pointerType === "touch") return;
+    pointerX = clamp(2 * event.clientX / w - 1, -1, 1);
+    const py = event.clientY + scrollY;
+    pointerY = clamp(2 * py / h - 1, -1, 1);
+    // A short wake only when the pointer actually skims the water.
+    if (event.target === sea && py > bands[0].y && time >= trailTime &&
+        Math.hypot(event.clientX - trailX, py - trailY) > 18) {
+      trailTime = time + .07;
+      trailX = event.clientX;
+      trailY = py;
+      droplet(trailX, trailY, random(-38, 15), -60, 220, .68, true);
+      droplet(trailX, trailY, random(-30, 30), -30, 190, .46, false);
     }
-    if (activeFish < 3) school();
-    crestSpray(5);
+  }, { passive: true });
+  hero.addEventListener("pointerleave", () => { pointerX = pointerY = 0; });
+  document.addEventListener("visibilitychange", sync);
+  motion.addEventListener("change", () => {
+    sync();
+    measure();
   });
-
-  /* --- loading: fade the planes in together once they are decoded --------- */
-
-  function decode(src) {
-    return new Promise(function (resolve) {
-      const image = new Image();
-      image.decoding = "async";
-      image.onload = function () {
-        if (image.decode) image.decode().then(resolve, resolve);
-        else resolve();
-      };
-      image.onerror = resolve;
-      image.src = src;
-    });
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    }).observe(hero);
   }
-
-  const inline = Array.prototype.slice.call(sea.querySelectorAll("img")).map(function (image) {
-    if (image.complete) return Promise.resolve();
-    return new Promise(function (resolve) {
-      image.addEventListener("load", resolve, { once: true });
-      image.addEventListener("error", resolve, { once: true });
-    });
-  });
-
-  Promise.race([
-    Promise.all(inline.concat(PRELOAD.map(decode))),
-    new Promise(function (resolve) { window.setTimeout(resolve, 4000); })
-  ]).then(function () {
-    window.requestAnimationFrame(function () {
-      sea.classList.remove("is-loading");
-      ready = true;
-      button.setAttribute("aria-label", "Make the fish leap");
-      if (!reduced.matches) {
-        scheduleFish(2200);
-        scheduleSpray(1400);
-      }
-    });
-  });
-
-  /* --- never animate unseen ------------------------------------------------- */
-
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        visible = entry.isIntersecting;
-        syncPaused();
-      });
-    }, { threshold: 0.02 }).observe(hero);
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      if (sea.clientWidth !== w || sea.clientHeight !== h) measure();
+    }).observe(sea);
+  } else {
+    addEventListener("resize", measure);
   }
-
-  document.addEventListener("visibilitychange", syncPaused);
-
-  const onReducedChange = function () {
-    if (reduced.matches) {
-      window.clearTimeout(fishTimer);
-      window.clearTimeout(sprayTimer);
-    } else if (ready) {
-      scheduleFish(3000);
-      scheduleSpray(1500);
-    }
-  };
-  if (reduced.addEventListener) reduced.addEventListener("change", onReducedChange);
-  else if (reduced.addListener) reduced.addListener(onReducedChange);
+  measure();
+  sync();
 })();

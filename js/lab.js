@@ -67,6 +67,51 @@
 
   input.addEventListener("input", () => render(input.value));
 })();
+/* Keep the horizontal, scrollable navigation as the no-script fallback.
+   On small screens the same links open in a keyboard-accessible disclosure. */
+(function () {
+  const nav = document.querySelector(".site-nav");
+  const links = nav?.querySelector(".nav-links");
+  const search = links?.querySelector("[data-search-open]");
+  if (!links || !search) return;
+  const compact = matchMedia("(max-width: 880px)");
+  const menu = document.createElement("button");
+  menu.type = "button";
+  menu.className = "icon-button menu-toggle";
+  links.id = links.id || "primary-links";
+  menu.setAttribute("aria-controls", links.id);
+  function setOpen(open) {
+    menu.setAttribute("aria-expanded", String(open));
+    menu.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+    nav.classList.toggle("menu-open", open);
+  }
+  function layout() {
+    setOpen(false);
+    nav.classList.toggle("has-menu", compact.matches);
+    if (compact.matches) {
+      links.before(search, menu);
+    } else {
+      menu.remove();
+      links.append(search);
+    }
+  }
+  menu.addEventListener("click", () => setOpen(!nav.classList.contains("menu-open")));
+  document.addEventListener("click", event => {
+    if (nav.classList.contains("menu-open") && !menu.contains(event.target)) setOpen(false);
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && nav.classList.contains("menu-open")) {
+      setOpen(false);
+      menu.focus();
+    }
+  });
+  document.addEventListener("focusin", event => {
+    if (nav.classList.contains("menu-open") && !nav.contains(event.target)) setOpen(false);
+  });
+  compact.addEventListener("change", layout);
+  layout();
+})();
+
 /* --- zen-hacker layer ------------------------------------------------- */
 
 /* "/" opens search (unless already typing somewhere) */
@@ -174,7 +219,12 @@
   }
 
   host.classList.add("lab-terminal", "is-live");
-  if (isHero) host.classList.add("is-hero-terminal");
+  if (isHero) {
+    host.hidden = false;
+    host.classList.add("is-hero-terminal");
+    if (host.closest(".hero-deck")) host.classList.add("is-collapsed");
+  }
+  const startClosed = isStandalone || host.classList.contains("is-collapsed");
   if (isStandalone) host.classList.add("is-standalone-terminal", "is-collapsed");
   host.setAttribute("aria-label", 'Site terminal. Type "help" for commands.');
   host.innerHTML = "";
@@ -187,16 +237,16 @@
   lights.innerHTML = "<i></i><i></i><i></i>";
   const title = document.createElement("span");
   title.className = "terminal-window-title";
-  title.textContent = "shoal@rat — zsh";
+  title.textContent = isHero ? "Terminal" : "shoal@rat — zsh";
   const shortcut = document.createElement("kbd");
   shortcut.textContent = "Ctrl + `";
   const toggle = document.createElement("button");
   toggle.className = "terminal-toggle";
   toggle.type = "button";
-  toggle.setAttribute("aria-expanded", String(!isStandalone));
-  toggle.setAttribute("aria-label", isStandalone ? "Open site terminal" : "Minimize site terminal");
+  toggle.setAttribute("aria-expanded", String(!startClosed));
+  toggle.setAttribute("aria-label", startClosed ? "Open site terminal" : "Minimize site terminal");
   toggle.setAttribute("aria-controls", "site-terminal-screen");
-  toggle.textContent = isStandalone ? "+" : "−";
+  toggle.textContent = startClosed ? "+" : "−";
   chrome.append(lights, title, shortcut, toggle);
 
   const screen = document.createElement("div");
@@ -405,6 +455,11 @@
   field.addEventListener("select", syncCursor);
   field.addEventListener("keydown", (event) => {
     if (event.isComposing) return;
+    if (event.key === "Escape" && isHero) {
+      toggle.click();
+      toggle.focus({ preventScroll: true });
+      return;
+    }
     if (event.key === "Enter") {
       const value = field.value;
       if (value.trim()) {
@@ -446,6 +501,7 @@
   });
 
   host.addEventListener("click", (event) => {
+    if (host.classList.contains("is-collapsed")) return;
     if (!event.target.closest(".console-out, button, kbd")) field.focus();
   });
   document.addEventListener("keydown", (event) => {
@@ -459,8 +515,7 @@
   });
 
   if (isHero) {
-    printCommand("git status --short");
-    print("notes indexed / search local / stack econ+cs+ai", "is-success");
+    print("Try wake, still or help.", "is-success");
   } else {
     print("session attached · type `help` · ↑/↓ history · Ctrl+L clears", "is-quiet");
     print("cwd  " + promptPath(), "is-success");
@@ -468,28 +523,72 @@
   syncCursor();
 })();
 
-/* Below-the-fold cards breathe in once as they arrive */
+/* Animate only on entry. Nothing starts hidden, even if a tab is restored
+   midway down the page or the user jumps directly to an anchor. */
 (function () {
-  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  if (!("IntersectionObserver" in window)) return;
+  if (!window.IntersectionObserver || !Element.prototype.animate) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const cards = document.querySelectorAll(
-    ".post-card, .project-card, .resource-card, .story-panel, .taxonomy-card, .timeline-row, .logic-panel, .feature-card, .live-card, .note-list li"
+    ".post-card, .project-card, .resource-card, .story-panel, .taxonomy-card, .timeline-row, .logic-panel, .feature-card, .live-card, .note-list li, .section-bar, .ledger-stats > div"
   );
-  const viewBottom = window.innerHeight * 0.92;
-  const waiting = [];
-  cards.forEach((el) => {
-    if (el.getBoundingClientRect().top > viewBottom) {
-      el.classList.add("reveal-wait");
-      waiting.push(el);
+  if (!cards.length) return;
+
+  const pending = new Map();
+  const observer = new IntersectionObserver((entries) => {
+    const groups = new Map();
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const node = entry.target;
+      observer.unobserve(node);
+      if (reduce.matches || node.matches(":focus-within")) continue;
+      const group = node.parentNode;
+      const order = groups.get(group) || 0;
+      groups.set(group, order + 1);
+      const row = node.matches(".note-list li, .timeline-row");
+      const start = row ? "-14px 0" : "0 24px";
+      const flow = node.animate([
+        { opacity: .12, translate: start },
+        { opacity: 1, translate: "0 0" }
+      ], {
+        duration: row ? 530 : 690, delay: Math.min(3, order) * 78,
+        easing: "cubic-bezier(.18,.83,.25,1)", fill: "backwards"
+      });
+      pending.set(node, flow);
+      flow.onfinish = flow.oncancel = () => pending.delete(node);
+    }
+  }, { rootMargin: "0px 0px -12px" });
+
+  for (const card of cards) {
+    if (card.getBoundingClientRect().top > innerHeight) observer.observe(card);
+  }
+  document.addEventListener("focusin", ({ target }) => {
+    for (const [node, animation] of pending) {
+      if (node.contains(target)) animation.cancel();
     }
   });
-  if (!waiting.length) return;
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add("is-seen");
-      observer.unobserve(entry.target);
+  reduce.addEventListener("change", () => {
+    if (reduce.matches) pending.forEach(animation => animation.cancel());
+  });
+
+  // Light moves over the print without tilting the type or shifting links.
+  const fine = matchMedia("(hover: hover) and (pointer: fine)");
+  const media = document.querySelectorAll(".project-media, .feature-media, .live-media");
+  for (const plate of media) {
+    const card = plate.closest("article, .live-card");
+    if (!card) continue;
+    let frame = 0;
+    card.addEventListener("pointermove", (event) => {
+      if (frame || reduce.matches || !fine.matches || event.pointerType === "touch") return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const box = card.getBoundingClientRect();
+        const x = (event.clientX - box.left) / box.width;
+        const y = (event.clientY - box.top) / box.height;
+        plate.style.setProperty("--light-x", (100 * x).toFixed(1) + "%");
+        plate.style.setProperty("--light-y", (100 * y).toFixed(1) + "%");
+        plate.style.setProperty("--pan-x", (1.8 - 3.6 * x).toFixed(2) + "%");
+        plate.style.setProperty("--pan-y", (1.8 - 3.6 * y).toFixed(2) + "%");
+      });
     });
-  }, { rootMargin: "0px 0px -4% 0px", threshold: 0.05 });
-  waiting.forEach((el) => observer.observe(el));
+  }
 })();
