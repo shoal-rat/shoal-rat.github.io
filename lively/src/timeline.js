@@ -3,11 +3,11 @@
    document on every change; drags mutate the store live and commit on
    release so each gesture is one undo step. */
 
-import { el, clamp, fmtTime, debounce } from './util.js';
-import { MAX_TRIM } from './state.js';
-import { passInfo } from './player.js';
-import { drawWave } from './audio.js';
-import { drawCover } from './media.js';
+import { el, clamp, fmtTime, debounce } from './util.js?v=studio-20261213';
+import { MAX_TRIM } from './state.js?v=studio-20261213';
+import { passInfo } from './player.js?v=studio-20261213';
+import { drawWave } from './audio.js?v=studio-20261213';
+import { drawCover } from './media.js?v=studio-20261213';
 
 const PAD = 18;
 const MIN_TRIM = 0.3;

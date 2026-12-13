@@ -3,11 +3,11 @@
    (key photo or long exposure) — all rendered by the same shader at full
    resolution from frame-accurate seeks. */
 
-import { el, clamp, fmtTime, downloadBlob, formatBytes, nextFrame, choiceKeys } from './util.js';
-import { Renderer, cropGeometry, outputSize, gradeParams } from './gl.js';
-import { passInfo, mapFrame } from './player.js';
-import { renderMix } from './audio.js';
-import { ICONS } from './icons.js';
+import { el, clamp, fmtTime, downloadBlob, formatBytes, nextFrame, choiceKeys } from './util.js?v=studio-20261213';
+import { Renderer, cropGeometry, outputSize, gradeParams } from './gl.js?v=studio-20261213';
+import { passInfo, mapFrame } from './player.js?v=studio-20261213';
+import { renderMix } from './audio.js?v=studio-20261213';
+import { ICONS } from './icons.js?v=studio-20261213';
 
 const FPS = 30;
 

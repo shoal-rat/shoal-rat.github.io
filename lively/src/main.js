@@ -2,17 +2,17 @@
    Wires the store, renderer, player, timeline, inspector and exporter,
    and owns the welcome screen, file handling, keyboard and the frame loop. */
 
-import { $, $$, el, clamp, debounce, modKey, fmtTime } from './util.js';
-import { Store, defaultEdit, MAX_TRIM, LOOKS, lookById, EFFECTS } from './state.js';
-import { Renderer, cropGeometry, gradeParams } from './gl.js';
-import { VideoSource, SampleSource, ACCEPTED_VIDEO } from './media.js';
-import { AudioEngine, VoiceRecorder } from './audio.js';
-import { Player, passInfo } from './player.js';
-import { Timeline } from './timeline.js';
-import { Inspector } from './inspector.js';
-import { Exporter } from './exporter.js';
-import { SAMPLES, renderSoundtrack } from './samples.js';
-import { ICONS } from './icons.js';
+import { $, $$, el, clamp, debounce, modKey, fmtTime } from './util.js?v=studio-20261213';
+import { Store, defaultEdit, MAX_TRIM, LOOKS, lookById, EFFECTS } from './state.js?v=studio-20261213';
+import { Renderer, cropGeometry, gradeParams } from './gl.js?v=studio-20261213';
+import { VideoSource, SampleSource, ACCEPTED_VIDEO } from './media.js?v=studio-20261213';
+import { AudioEngine, VoiceRecorder } from './audio.js?v=studio-20261213';
+import { Player, passInfo } from './player.js?v=studio-20261213';
+import { Timeline } from './timeline.js?v=studio-20261213';
+import { Inspector } from './inspector.js?v=studio-20261213';
+import { Exporter } from './exporter.js?v=studio-20261213';
+import { SAMPLES, renderSoundtrack } from './samples.js?v=studio-20261213';
+import { ICONS } from './icons.js?v=studio-20261213';
 
 class App {
   constructor() {

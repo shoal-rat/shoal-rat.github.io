@@ -2,7 +2,7 @@
    export, so what you see is exactly what gets rendered. Every committed
    change is a snapshot on the undo stack. */
 
-import { Emitter, clamp } from './util.js';
+import { Emitter, clamp } from './util.js?v=studio-20261213';
 
 /* ---------------------------------------------------------------- adjust */
 

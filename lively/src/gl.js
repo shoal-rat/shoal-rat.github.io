@@ -3,7 +3,7 @@
    vignette; a second texture lets the loop effect cross-fade its seam.
    Long exposure averages frames into a float framebuffer first. */
 
-import { ADJUST_KEYS, lookById, ASPECTS } from './state.js';
+import { ADJUST_KEYS, lookById, ASPECTS } from './state.js?v=studio-20261213';
 
 const VERT = `#version 300 es
 out vec2 v_uv;

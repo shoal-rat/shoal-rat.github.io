@@ -1,15 +1,15 @@
 /* Inspector panels: Looks, Adjust, Live, Crop, Audio. Controls read from
    and write to the store; sync() re-reads everything after undo/redo. */
 
-import { el, $$, clamp, fmtTime, choiceKeys } from './util.js';
+import { el, $$, clamp, fmtTime, choiceKeys } from './util.js?v=studio-20261213';
 import {
   ADJUST_GROUPS, IDENTITY_ADJUST, LOOKS, ASPECTS, EFFECTS, SPEEDS,
   lookById, loadCustomLooks, saveCustomLooks, lookFromEdit,
-} from './state.js';
-import { gradeParams, Renderer } from './gl.js';
-import { SOUNDTRACKS } from './samples.js';
-import { passInfo } from './player.js';
-import { ICONS } from './icons.js';
+} from './state.js?v=studio-20261213';
+import { gradeParams, Renderer } from './gl.js?v=studio-20261213';
+import { SOUNDTRACKS } from './samples.js?v=studio-20261213';
+import { passInfo } from './player.js?v=studio-20261213';
+import { ICONS } from './icons.js?v=studio-20261213';
 
 export const TABS = [
   { id: 'looks', label: 'Looks' },

@@ -3,7 +3,7 @@
    keeps a second, hidden element for frame-accurate seeks (thumbnails, the
    effect frame cache, export). SampleSource paints procedural clips. */
 
-import { SAMPLES, LOOP, renderSampleAudio } from './samples.js';
+import { SAMPLES, LOOP, renderSampleAudio } from './samples.js?v=studio-20261213';
 
 function waitEvent(target, type, timeout = 4000) {
   return new Promise((resolve, reject) => {

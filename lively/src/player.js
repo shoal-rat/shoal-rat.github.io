@@ -4,8 +4,8 @@
    straight from the <video> element; loop/bounce/long exposure read from a
    frame cache so they can run backwards, cross-fade and average. */
 
-import { Emitter, clamp } from './util.js';
-import { FrameCache, cacheKey } from './media.js';
+import { Emitter, clamp } from './util.js?v=studio-20261213';
+import { FrameCache, cacheKey } from './media.js?v=studio-20261213';
 
 export function passInfo(edit) {
   const D = Math.max(0.05, edit.trim.out - edit.trim.in);
