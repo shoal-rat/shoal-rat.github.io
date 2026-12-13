@@ -74,11 +74,17 @@ export class Player extends Emitter {
 
   load(source, edit) {
     this.pause(true);
+    this.abort?.abort();
+    ++this.prepareToken;
+    this.setBusy(false);
     this.cache.dispose();
     this.accumKey = '';
     this.source = source;
     this.tau = 0;
     this.cursor = edit.trim.in;
+    this.displayTime = edit.trim.in;
+    this.scrubTime = null;
+    this.seekPending = false;
     this.frameDirty = true;
     if (source.kind === 'video') {
       const el = source.element;
@@ -219,6 +225,7 @@ export class Player extends Emitter {
   seek(edit, sourceT) {
     const t = clamp(sourceT, 0, this.source?.duration || 0);
     this.cursor = t;
+    this.displayTime = t;
     this.scrubTime = null;
     this.frameDirty = true;
     if (this.playing) {

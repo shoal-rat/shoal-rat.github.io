@@ -3,7 +3,7 @@
    and owns the welcome screen, file handling, keyboard and the frame loop. */
 
 import { $, $$, el, clamp, debounce, modKey, fmtTime } from './util.js';
-import { Store, defaultEdit, MAX_TRIM, LOOKS } from './state.js';
+import { Store, defaultEdit, MAX_TRIM, LOOKS, lookById, EFFECTS } from './state.js';
 import { Renderer, cropGeometry, gradeParams } from './gl.js';
 import { VideoSource, SampleSource, ACCEPTED_VIDEO } from './media.js';
 import { AudioEngine, VoiceRecorder } from './audio.js';
@@ -64,6 +64,11 @@ class App {
   }
 
   get edit() { return this.store.edit; }
+  get hasEdits() { return !!this.source && JSON.stringify(this.edit) !== this.cleanEdit; }
+
+  canReplaceClip() {
+    return !this.hasEdits || confirm('Open another video? Export anything you want to keep first. Your current edits will be cleared.');
+  }
 
   /* -------------------------------------------------------------- chrome */
 
@@ -86,15 +91,25 @@ class App {
     $('#btn-compare').addEventListener('click', () => this.toggleSplit());
     $('#btn-export').addEventListener('click', () => this.exporter.open());
     $('#btn-home').addEventListener('click', () => this.closeClip());
+    $('#btn-auto').addEventListener('click', () => this.autoEnhance());
     $('#btn-keys').addEventListener('click', () => $('#keys-dialog').showModal());
     $('#keys-close').addEventListener('click', () => $('#keys-dialog').close());
     $$('.kbd-mod').forEach((k) => { k.textContent = modKey; });
+    window.addEventListener('beforeunload', (e) => {
+      if (this.hasEdits) { e.preventDefault(); e.returnValue = ''; }
+    });
+    window.addEventListener('blur', () => {
+      this.compare.hold = false;
+      this.stage.classList.remove('is-original');
+      this.dirty = true;
+    });
     this.syncHistory();
   }
 
   syncHistory() {
     $('#btn-undo').disabled = !this.store.canUndo;
     $('#btn-redo').disabled = !this.store.canRedo;
+    if (this.inspector?.resetButton) this.inspector.resetButton.disabled = !this.hasEdits;
   }
 
   toast(message, ms = 3200) {
@@ -118,12 +133,27 @@ class App {
   /* ------------------------------------------------------------- welcome */
 
   buildWelcome() {
+    this.previewPaused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const syncPause = () => {
+      $('#demo-pause').textContent = this.previewPaused ? 'Play preview' : 'Pause preview';
+      $('#demo-pause').setAttribute('aria-pressed', String(this.previewPaused));
+      $('#demo-pause').setAttribute('aria-label', this.previewPaused ? 'Play animated preview' : 'Pause animated preview');
+    };
+    $('#demo-pause').addEventListener('click', () => { this.previewPaused = !this.previewPaused; syncPause(); });
+    syncPause();
+    $$('[data-sample]').forEach((b) => b.addEventListener('click', async () => {
+      const look = this.demo?.looks[this.demo.index] || 'original';
+      if (await this.openSample(b.dataset.sample)) {
+        this.store.set((d) => { d.look.id = look; }, 'look');
+      }
+    }));
     const grid = $('#sample-grid');
     this.sampleCanvases = SAMPLES.map((sample) => {
-      const canvas = el('canvas', { width: sample.width / 4, height: sample.height / 4 });
+      const scale = Math.min(1, 640 / sample.width);
+      const canvas = el('canvas', { width: Math.round(sample.width * scale), height: Math.round(sample.height * scale) });
       const card = el('button', { type: 'button', class: `sample-card ${sample.height > sample.width ? 'tall' : 'wide'}` },
-        el('span', { class: 'sample-media' }, canvas),
-        el('span', { class: 'sample-copy' }, el('strong', {}, sample.name), el('small', {}, `${sample.width > sample.height ? 'Landscape' : 'Portrait'} · 3 s · with sound`)));
+        el('span', { class: 'sample-media' }, canvas, el('span', { class: 'sample-play', html: ICONS.play })),
+        el('span', { class: 'sample-copy' }, el('span', {}, el('strong', {}, sample.name), el('small', {}, `${sample.width > sample.height ? 'Landscape' : 'Portrait'} · 3 s · with sound`)), el('span', { class: 'sample-arrow', 'aria-hidden': 'true' }, '↗')));
       card.addEventListener('click', () => this.openSample(sample.id));
       grid.append(card);
       return { canvas, sample };
@@ -132,11 +162,19 @@ class App {
 
   animateWelcome(now) {
     if (this.source || this.root.dataset.state !== 'empty') return;
-    const t = (now / 1000) % 3;
-    for (const { canvas, sample } of this.sampleCanvases) {
-      sample.paint(canvas.getContext('2d'), canvas.width, canvas.height, t);
+    if (document.hidden || (this.previewPaused && this.welcomePainted) || now - (this.welcomeTick || 0) < 1000 / 24) return;
+    this.welcomeClock = (this.welcomeClock || 0) + (this.previewPaused ? 0 : Math.min(60, now - (this.welcomeTick || now)));
+    this.welcomeTick = now;
+    const firstPaint = !this.welcomePainted;
+    this.welcomePainted = true;
+    const t = (this.welcomeClock / 1000) % 3;
+    if (firstPaint || now - (this.sampleTick || 0) >= 1000 / 12) {
+      this.sampleTick = now;
+      for (const { canvas, sample } of this.sampleCanvases) {
+        sample.paint(canvas.getContext('2d'), canvas.width, canvas.height, t);
+      }
     }
-    this.animateDemo(now, t);
+    this.animateDemo(this.welcomeClock, t);
   }
 
   /** The welcome "phone": the golden sample graded live, cycling looks. */
@@ -153,10 +191,15 @@ class App {
         };
       } catch (_) { this.demo = { failed: true }; return; }
       const chips = $('#demo-chips');
-      this.demo.chips = this.demo.looks.map(() => chips.appendChild(el('i')));
+      this.demo.chips = this.demo.looks.map((id, i) => {
+        const chip = el('button', { type: 'button', 'aria-pressed': 'false' }, lookById(id).name);
+        chip.addEventListener('click', () => { this.demo.selected = i; this.welcomePainted = false; });
+        chips.append(chip);
+        return chip;
+      });
     }
     if (this.demo.failed) return;
-    const index = Math.floor(now / 2200) % this.demo.looks.length;
+    const index = this.demo.selected ?? Math.floor(now / 2200) % this.demo.looks.length;
     const id = this.demo.looks[index];
     const look = LOOKS.find((l) => l.id === id);
     const sample = SAMPLES[0];
@@ -167,7 +210,8 @@ class App {
     if (this.demo.index !== index) {
       this.demo.index = index;
       $('#demo-look').textContent = look.name;
-      this.demo.chips.forEach((c, i) => c.classList.toggle('is-on', i === index));
+      this.demo.chips.forEach((c, i) => { c.classList.toggle('is-on', i === index); c.setAttribute('aria-pressed', String(i === index)); });
+      $('.demo-caption > span:last-child').textContent = `${String(LOOKS.findIndex((l) => l.id === id) + 1).padStart(2, '0')} / 16`;
     }
   }
 
@@ -207,21 +251,28 @@ class App {
         : 'Lively opens videos: MP4, MOV, M4V or WebM.');
       return;
     }
+    if (!this.canReplaceClip()) return;
+    const token = this.openToken = (this.openToken || 0) + 1;
     const pair = files.find((f) => f !== video && f.name.replace(/\.[^.]+$/, '') === video.name.replace(/\.[^.]+$/, ''));
     this.root.dataset.state = 'loading';
     try {
       const source = await VideoSource.open(video);
+      if (token !== this.openToken) { source.dispose(); return; }
       await this.openSource(source);
       if (pair) this.toast(`Opened the motion half of ${video.name.replace(/\.[^.]+$/, '')} — your Live Photo.`);
       else if (source.duration > MAX_TRIM) this.toast(`Picked the first 3 s. Drag the yellow window to choose your moment (up to ${MAX_TRIM} s).`, 5200);
     } catch (error) {
+      if (token !== this.openToken) return;
       this.root.dataset.state = this.source ? 'editing' : 'empty';
       this.toast(error.message || 'That video couldn’t be opened.');
     }
   }
 
   async openSample(id) {
+    if (!this.canReplaceClip()) return false;
+    this.openToken = (this.openToken || 0) + 1;
     await this.openSource(new SampleSource(id));
+    return true;
   }
 
   async openSource(source) {
@@ -229,7 +280,11 @@ class App {
     this.player.load(source, defaultEdit(source.duration));
     previous?.dispose();
     this.source = source;
+    this.cleanEdit = JSON.stringify(defaultEdit(source.duration));
     this.store.reset(defaultEdit(source.duration));
+    this.compare.hold = false;
+    this.stage.classList.remove('is-original');
+    this.toggleSplit(false);
     this.trackBuffers.clear();
     this.audio.trackBuffer = null;
     this.audio.originalBuffer = null;
@@ -238,12 +293,17 @@ class App {
     this.root.dataset.state = 'editing';
     document.body.classList.add('is-editing');
     $('#doc-name').textContent = source.name;
+    $('#source-meta').textContent = `${source.width} × ${source.height} · ${source.duration.toFixed(1)} s`;
     document.title = `${source.name} — Lively for Web`;
     this.canvasKey = '';
     this.timeline.load();
     this.inspector.replacing = false;
     this.inspector.sync();
     this.inspector.show('looks');
+    this.syncPreviewCaption();
+    this.view.tabIndex = 0;
+    this.view.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
     this.refreshLookThumbs();
     this.inspector.refreshKeyThumb();
     this.dirty = true;
@@ -266,13 +326,30 @@ class App {
 
   closeClip() {
     if (!this.source) return;
-    if (this.store.canUndo && !confirm('Close this clip? Your edits aren’t saved.')) return;
+    if (this.hasEdits && !confirm('Close this clip? Export anything you want to keep first. Your edits will be cleared.')) return;
+    this.openToken = (this.openToken || 0) + 1;
     this.player.dispose();
     this.source.dispose();
     this.source = null;
     this.root.dataset.state = 'empty';
     document.body.classList.remove('is-editing');
     document.title = 'Lively for Web — edit Live Photos in your browser';
+    this.welcomeTick = 0;
+    this.welcomePainted = false;
+    window.scrollTo({ top: 0 });
+  }
+
+  resetEdits() {
+    if (!this.source) return;
+    this.store.set((d) => Object.assign(d, defaultEdit(this.source.duration)), 'reset-all');
+    this.toast('Edits reset. Undo brings them back.');
+  }
+
+  syncPreviewCaption() {
+    if (!this.edit) return;
+    const look = lookById(this.edit.look.id, this.inspector.custom).name;
+    const fx = EFFECTS.find((f) => f.id === this.edit.effect)?.name || 'Live';
+    $('#preview-caption').textContent = `${look} · ${fx}${this.edit.speed !== 1 ? ` · ${this.edit.speed}×` : ''}`;
   }
 
   /* --------------------------------------------------------- store sync */
@@ -281,12 +358,14 @@ class App {
     this.dirty = true;
     const edit = this.edit;
     if (!edit) return;
+    this.syncPreviewCaption();
     this.audio.trackBuffer = edit.audio.track ? this.trackBuffers.get(edit.audio.track.id) || null : null;
     switch (reason) {
       case 'reset':
         break;
       case 'undo':
       case 'redo':
+      case 'reset-all':
         this.timeline.fitView();
         this.timeline.layout();
         this.inspector.sync();
@@ -324,6 +403,11 @@ class App {
         break;
       case 'mix':
         this.audio.applyMix(edit);
+        this.inspector.syncAudio();
+        break;
+      case 'audio':
+        this.audio.applyMix(edit);
+        this.inspector.syncAudio();
         break;
       case 'track':
         this.timeline.layout();
@@ -542,6 +626,7 @@ class App {
     const on = force ?? this.compare.split == null;
     this.compare.split = on ? 0.5 : null;
     $('#btn-compare').classList.toggle('is-on', on);
+    $('#btn-compare').setAttribute('aria-pressed', String(on));
     $('#split').hidden = !on;
     this.positionSplit();
     this.dirty = true;
@@ -629,7 +714,7 @@ class App {
     // of reserving a tall black box for landscape clips
     if (window.matchMedia('(max-width: 960px)').matches) {
       const inner = this.stage.clientWidth - 28;
-      const want = Math.round(clamp(inner / g.aspect, 200, window.innerHeight * 0.6) + 28);
+      const want = Math.round(clamp(inner / g.aspect, 160, window.innerHeight * 0.43) + 100);
       if (this.stageHeight !== want) {
         this.stageHeight = want;
         this.stage.style.setProperty('--stage-h', `${want}px`);

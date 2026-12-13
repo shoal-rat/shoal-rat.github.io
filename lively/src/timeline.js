@@ -27,13 +27,15 @@ export class Timeline {
 
   build() {
     this.playBtn = el('button', { class: 'tl-play', type: 'button', 'aria-label': 'Play', title: 'Play / pause (Space)' });
+    this.prevBtn = el('button', { class: 'tl-step', type: 'button', 'aria-label': 'Previous frame', title: 'Previous frame (←)', html: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 3v10M12 3 6 8l6 5z"/></svg>' });
+    this.nextBtn = el('button', { class: 'tl-step', type: 'button', 'aria-label': 'Next frame', title: 'Next frame (→)', html: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3v10M4 3l6 5-6 5z"/></svg>' });
     this.timeLabel = el('span', { class: 'tl-time' }, '0:00.0');
     this.lenLabel = el('span', { class: 'tl-len' });
     this.keyBtn = el('button', { class: 'tl-keybtn', type: 'button', title: 'Make the frame under the playhead the key photo (K)' },
       el('span', { class: 'tl-diamond', 'aria-hidden': 'true' }), 'Set key photo');
     this.hint = el('span', { class: 'tl-hint' });
     const head = el('div', { class: 'tl-head' },
-      el('div', { class: 'tl-transport' }, this.playBtn, this.timeLabel, this.lenLabel),
+      el('div', { class: 'tl-transport' }, this.prevBtn, this.playBtn, this.nextBtn, this.timeLabel, this.lenLabel),
       this.hint,
       this.keyBtn);
 
@@ -67,9 +69,35 @@ export class Timeline {
     this.playhead = el('div', { class: 'tl-playhead', 'data-role': 'playhead' }, el('span'));
     this.body = el('div', { class: 'tl-body' }, this.ruler, this.video, this.audio, this.playhead);
 
-    this.root.append(head, this.overview, this.body);
+    this.trimStart = el('input', { type: 'number', step: '0.01', min: '0', 'aria-label': 'Trim start in seconds', inputmode: 'decimal' });
+    this.trimEnd = el('input', { type: 'number', step: '0.01', min: '0', 'aria-label': 'Trim end in seconds', inputmode: 'decimal' });
+    this.durationLabel = el('span', { class: 'tl-duration' });
+    const trimFields = el('div', { class: 'tl-range' },
+      el('div', { class: 'tl-trim-fields' }, el('label', {}, 'In', this.trimStart, 's'), el('label', {}, 'Out', this.trimEnd, 's')),
+      this.durationLabel);
+    this.root.append(head, this.overview, this.body, trimFields);
 
     this.playBtn.addEventListener('click', () => this.app.togglePlay());
+    [this.prevBtn, this.nextBtn].forEach((button, i) => button.addEventListener('click', () => {
+      this.app.player.step(this.edit, i ? 1 : -1);
+      this.app.dirty = true;
+    }));
+    [[this.trimStart, 'in'], [this.trimEnd, 'out']].forEach(([input, side]) => {
+      input.addEventListener('change', () => {
+        const value = Number(input.value);
+        if (input.value.trim() && Number.isFinite(value)) {
+          this.app.store.set((d) => {
+            const min = Math.min(MIN_TRIM, this.source.duration);
+            if (side === 'in') d.trim.in = clamp(value, Math.max(0, d.trim.out - MAX_TRIM), d.trim.out - min);
+            else d.trim.out = clamp(value, d.trim.in + min, Math.min(this.source.duration, d.trim.in + MAX_TRIM));
+            d.keyTime = clamp(d.keyTime, d.trim.in, d.trim.out);
+          }, 'trim');
+          this.fitView();
+          this.app.afterTrim();
+        }
+        input.value = this.edit.trim[side].toFixed(2);
+      });
+    });
     this.keyBtn.addEventListener('click', () => this.app.setKeyPhoto());
     this.addTrack.addEventListener('click', () => this.app.openPanel('audio'));
     this.body.addEventListener('pointerdown', (e) => this.onPointer(e));
@@ -119,6 +147,15 @@ export class Timeline {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = this.width();
     const { in: a, out: b } = edit.trim;
+    if (document.activeElement !== this.trimStart) this.trimStart.value = a.toFixed(2);
+    if (document.activeElement !== this.trimEnd) this.trimEnd.value = b.toFixed(2);
+    const min = Math.min(MIN_TRIM, source.duration);
+    this.trimStart.min = Math.max(0, b - MAX_TRIM);
+    this.trimStart.max = Math.max(0, b - min);
+    this.trimEnd.min = a + min;
+    this.trimEnd.max = Math.min(source.duration, a + MAX_TRIM);
+    this.durationLabel.textContent = `${(b - a).toFixed(2)} s selected · ${passInfo(edit).length.toFixed(2)} s output`;
+    this.prevBtn.disabled = this.nextBtn.disabled = edit.effect === 'longexposure';
     const xa = this.x(a);
     const xb = this.x(b);
 

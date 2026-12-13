@@ -3,7 +3,7 @@
    (key photo or long exposure) — all rendered by the same shader at full
    resolution from frame-accurate seeks. */
 
-import { el, clamp, fmtTime, downloadBlob, formatBytes, nextFrame } from './util.js';
+import { el, clamp, fmtTime, downloadBlob, formatBytes, nextFrame, choiceKeys } from './util.js';
 import { Renderer, cropGeometry, outputSize, gradeParams } from './gl.js';
 import { passInfo, mapFrame } from './player.js';
 import { renderMix } from './audio.js';
@@ -56,10 +56,10 @@ export class Exporter {
 
   buildDialog() {
     this.dialog = el('dialog', { class: 'export', 'aria-labelledby': 'export-title' });
-    this.formats = el('div', { class: 'fmt-grid', role: 'radiogroup' });
+    this.formats = el('div', { class: 'fmt-grid', role: 'radiogroup', 'aria-label': 'Export format' });
     const fmt = (id, title, sub) => {
       const b = el('button', { type: 'button', class: 'fmt', role: 'radio', 'data-format': id },
-        el('strong', {}, title), el('small', {}, sub));
+        el('span', { html: { video: ICONS.play, gif: ICONS.effectLoop, photo: ICONS.key }[id] }), el('strong', {}, title), el('small', {}, sub));
       b.addEventListener('click', () => { this.format = id; this.syncDialog(); });
       this.formats.append(b);
       return b;
@@ -67,6 +67,7 @@ export class Exporter {
     this.fmtVideo = fmt('video', 'Video', 'MP4 with sound');
     this.fmtGif = fmt('gif', 'GIF', 'Loops anywhere');
     this.fmtPhoto = fmt('photo', 'Photo', 'Key photo, JPEG');
+    choiceKeys(this.formats, '.fmt');
 
     this.sizeSelect = el('select', { class: 'field' });
     this.repeatSelect = el('select', { class: 'field' },
@@ -134,11 +135,18 @@ export class Exporter {
   close() {
     if (this.running) { this.cancelled = true; return; }
     this.dialog.close();
+    this.clearResult();
+  }
+
+  clearResult() {
+    this.resultMedia.querySelector('video')?.pause();
+    this.resultMedia.replaceChildren();
     if (this.result?.url) URL.revokeObjectURL(this.result.url);
     this.result = null;
   }
 
   showSetup() {
+    this.clearResult();
     this.setup.hidden = false;
     this.progress.hidden = true;
     this.resultView.hidden = true;
@@ -196,6 +204,8 @@ export class Exporter {
       ? 'This browser can’t encode MP4 directly, so Lively will record a WebM in real time instead.'
       : 'This browser can’t encode video. Try Chrome, Edge, Safari 17+ or Firefox 130+.';
     this.go.disabled = this.format === 'video' && !webcodecs && !recorder;
+    this.fmtVideo.querySelector('small').textContent = webcodecs ? 'MP4 with sound' : 'WebM with sound';
+    this.go.textContent = `Export ${this.format === 'photo' ? 'photo' : this.format === 'gif' ? 'GIF' : 'video'}`;
   }
 
   setProgress(p, label) {
@@ -233,6 +243,7 @@ export class Exporter {
   }
 
   showResult(result) {
+    this.clearResult();
     this.result = result;
     result.url = URL.createObjectURL(result.blob);
     this.progress.hidden = true;

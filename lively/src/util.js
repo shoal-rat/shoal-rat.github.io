@@ -3,6 +3,23 @@
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
+/** Arrow-key navigation shared by tabs, radio choices and look cards. */
+export function choiceKeys(root, selector, grid = false) {
+  root.addEventListener('keydown', (event) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+    const buttons = $$(selector, root).filter((b) => !b.hidden && !b.disabled && b.getClientRects().length);
+    const index = buttons.indexOf(document.activeElement);
+    if (index < 0 || !buttons.length) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const columns = grid ? getComputedStyle(root).gridTemplateColumns.split(' ').length : 1;
+    const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[event.key];
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + delta + buttons.length) % buttons.length;
+    buttons[next].focus();
+    buttons[next].click();
+  });
+}
+
 export const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 export const lerp = (a, b, t) => a + (b - a) * t;
 

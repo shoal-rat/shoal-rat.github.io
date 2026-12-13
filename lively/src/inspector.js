@@ -1,7 +1,7 @@
 /* Inspector panels: Looks, Adjust, Live, Crop, Audio. Controls read from
    and write to the store; sync() re-reads everything after undo/redo. */
 
-import { el, $$, clamp, fmtTime } from './util.js';
+import { el, $$, clamp, fmtTime, choiceKeys } from './util.js';
 import {
   ADJUST_GROUPS, IDENTITY_ADJUST, LOOKS, ASPECTS, EFFECTS, SPEEDS,
   lookById, loadCustomLooks, saveCustomLooks, lookFromEdit,
@@ -24,7 +24,8 @@ function slider({ label, min, max, step = 0.01, value, format, onInput, onCommit
   const input = el('input', { type: 'range', min, max, step, value, 'aria-label': label });
   const out = el('output', { class: 'sl-value' });
   const name = el('span', { class: 'sl-label', title: 'Double-click to reset' }, label);
-  const row = el('div', { class: 'sl' }, el('div', { class: 'sl-top' }, name, out), input);
+  const resetBtn = el('button', { type: 'button', class: 'sl-reset', 'aria-label': `Reset ${label}` }, 'Reset');
+  const row = el('div', { class: 'sl' }, el('div', { class: 'sl-top' }, name, resetBtn, out), input);
   const bipolar = min < 0;
   const paint = (v) => {
     const pct = (x) => ((x - min) / (max - min)) * 100;
@@ -33,12 +34,15 @@ function slider({ label, min, max, step = 0.01, value, format, onInput, onCommit
     input.style.setProperty('--a', `${a}%`);
     input.style.setProperty('--b', `${b}%`);
     out.textContent = format ? format(v) : (Math.abs(v) < 0.005 ? '0' : (v > 0 && bipolar ? '+' : '') + Math.round(v * 100));
+    input.setAttribute('aria-valuetext', out.textContent);
+    resetBtn.disabled = Math.abs(v - reset) <= 0.004;
     row.classList.toggle('is-set', Math.abs(v - reset) > 0.004);
   };
   input.addEventListener('input', () => { const v = Number(input.value); paint(v); onInput(v); });
   input.addEventListener('change', () => onCommit?.());
   const resetValue = () => { input.value = reset; paint(reset); onInput(reset); onCommit?.(); };
   name.addEventListener('dblclick', resetValue);
+  resetBtn.addEventListener('click', resetValue);
   input.addEventListener('dblclick', resetValue);
   paint(value);
   return { row, input, set(v) { input.value = v; paint(v); } };
@@ -58,6 +62,7 @@ function segmented(options, value, onPick, className = '') {
     b.setAttribute('aria-checked', String(on));
   });
   set(value);
+  choiceKeys(wrap, 'button');
   return { el: wrap, set };
 }
 
@@ -82,17 +87,21 @@ export class Inspector {
     this.tabBar = el('nav', { class: 'insp-tabs', role: 'tablist', 'aria-label': 'Editing tools' });
     TABS.forEach((tab, index) => {
       const b = el('button', {
-        type: 'button', role: 'tab', class: 'insp-tab', 'data-tab': tab.id,
+        type: 'button', role: 'tab', class: 'insp-tab', 'data-tab': tab.id, id: `tab-${tab.id}`, 'aria-controls': `panel-${tab.id}`,
         title: `${tab.label} (${index + 1})`, html: `${ICONS[tab.id]}<span>${tab.label}</span>`,
       });
       b.addEventListener('click', () => this.show(tab.id));
       this.tabBar.append(b);
     });
     this.panels = el('div', { class: 'insp-panels' });
-    this.root.append(this.tabBar, this.panels);
+    this.resetButton = el('button', { type: 'button', class: 'btn text small', onclick: () => this.app.resetEdits(), disabled: true }, 'Reset edits');
+    this.root.append(el('div', { class: 'insp-heading' }, el('span', { class: 'eyebrow' }, 'YOUR STUDIO'), el('strong', {}, 'Make it your own.')), this.tabBar, this.panels,
+      el('div', { class: 'insp-footer' }, el('span', {}, 'Edits stay in this tab'), this.resetButton));
     this.panels.append(
       this.buildLooks(), this.buildAdjust(), this.buildLive(), this.buildCrop(), this.buildAudio(),
     );
+    $$('.panel', this.panels).forEach((p) => { p.id = `panel-${p.dataset.panel}`; p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', `tab-${p.dataset.panel}`); });
+    choiceKeys(this.tabBar, '.insp-tab');
     this.show('looks');
   }
 
@@ -102,6 +111,7 @@ export class Inspector {
       const on = b.dataset.tab === id;
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
     });
     $$('.panel', this.panels).forEach((p) => { p.hidden = p.dataset.panel !== id; });
     this.app.onTab?.(id);
@@ -113,7 +123,20 @@ export class Inspector {
   buildLooks() {
     const grid = el('div', { class: 'look-grid', role: 'listbox', 'aria-label': 'Looks' });
     this.lookGrid = grid;
-    this.customGrid = el('div', { class: 'look-grid' });
+    choiceKeys(grid, '.look', true);
+    const categories = { All: null, Color: ['original', 'vivid', 'golden', 'coastal', 'pop', 'sakura', 'chrome'], Film: ['original', 'fade', 'matte', 'dusk', 'film', 'cinema'], 'B&W': ['original', 'sepia', 'mono', 'silvertone', 'noir'] };
+    this.lookFilters = el('div', { class: 'look-filters', role: 'group', 'aria-label': 'Filter looks' });
+    Object.entries(categories).forEach(([name, ids]) => {
+      const b = el('button', { type: 'button', 'aria-pressed': String(name === 'All') }, name);
+      b.addEventListener('click', () => {
+        $$('.look-filters button', this.root).forEach((button) => button.setAttribute('aria-pressed', String(button === b)));
+        this.lookCategory = ids;
+        this.filterLooks();
+      });
+      this.lookFilters.append(b);
+    });
+    this.customGrid = el('div', { class: 'look-grid', role: 'listbox', 'aria-label': 'My looks' });
+    choiceKeys(this.customGrid, '.look', true);
     this.customHead = el('div', { class: 'panel-sub' }, 'My looks');
     this.controls.amount = slider({
       label: 'Amount', min: 0, max: 1, value: 1,
@@ -125,14 +148,21 @@ export class Inspector {
     const save = el('button', { type: 'button', class: 'btn ghost small' }, '+ Save current as a look');
     save.addEventListener('click', () => this.saveLook());
     const panel = el('section', { class: 'panel', 'data-panel': 'looks' },
-      el('div', { class: 'panel-head' }, el('h2', {}, 'Looks'), el('span', { class: 'panel-note' }, 'Tap a look, then dial it in')),
-      grid,
+      el('div', { class: 'panel-head' }, el('h2', {}, 'Color looks'), el('span', { class: 'panel-note' }, 'A feeling for every frame')),
+      this.lookFilters, grid,
       this.controls.amount.row,
       this.customHead,
       this.customGrid,
       save);
     this.renderLookCards();
     return panel;
+  }
+
+  filterLooks() {
+    const cards = $$('.look', this.lookGrid);
+    cards.forEach((card) => { card.hidden = !!this.lookCategory && !this.lookCategory.includes(card.dataset.look); card.tabIndex = -1; });
+    const active = cards.find((card) => !card.hidden && card.dataset.look === this.edit?.look.id) || cards.find((card) => !card.hidden);
+    if (active) active.tabIndex = 0;
   }
 
   renderLookCards() {
@@ -146,7 +176,7 @@ export class Inspector {
         }, 'look');
       });
       if (look.custom) {
-        const del = el('span', { class: 'look-del', role: 'button', title: 'Delete look', html: ICONS.close });
+        const del = el('button', { type: 'button', class: 'look-del', title: 'Delete look', 'aria-label': `Delete ${look.name} look`, html: ICONS.close });
         del.addEventListener('click', (e) => {
           e.stopPropagation();
           this.custom = this.custom.filter((l) => l.id !== look.id);
@@ -154,7 +184,7 @@ export class Inspector {
           if (this.edit?.look.id === look.id) this.store.set((d) => { d.look.id = 'original'; }, 'look');
           this.renderLookCards();
         });
-        b.append(del);
+        return el('div', { class: 'look-wrapper' }, b, del);
       }
       return b;
     };
@@ -162,6 +192,7 @@ export class Inspector {
     this.customGrid.replaceChildren(...this.custom.map(card));
     this.customHead.hidden = !this.custom.length;
     this.thumbsDirty = true;
+    this.filterLooks();
     this.syncLooks();
   }
 
@@ -204,9 +235,11 @@ export class Inspector {
       const on = c.dataset.look === edit.look.id;
       c.classList.toggle('is-on', on);
       c.setAttribute('aria-selected', String(on));
+      c.tabIndex = on ? 0 : -1;
     });
     this.controls.amount.set(edit.look.amount);
     this.controls.amount.row.hidden = edit.look.id === 'original';
+    this.filterLooks();
   }
 
   /* -------------------------------------------------------------- adjust */
@@ -360,7 +393,7 @@ export class Inspector {
     panel.append(el('div', { class: 'panel-head' }, el('h2', {}, 'Sound')));
 
     // original
-    this.muteBtn = el('button', { type: 'button', class: 'icon-btn', title: 'Mute original audio' });
+    this.muteBtn = el('button', { type: 'button', class: 'icon-btn', title: 'Mute original audio', 'aria-label': 'Mute original audio', 'aria-pressed': 'false' });
     this.muteBtn.addEventListener('click', () => this.store.set((d) => { d.audio.original.muted = !d.audio.original.muted; }, 'audio'));
     this.controls.origVol = slider({
       label: 'Original audio', min: 0, max: 1, value: 1, reset: 1, format: (v) => `${Math.round(v * 100)}%`,
@@ -439,6 +472,8 @@ export class Inspector {
     const hasOriginal = !!this.app.audio.originalBuffer;
     this.muteBtn.innerHTML = o.muted ? ICONS.mute : ICONS.speaker;
     this.muteBtn.classList.toggle('is-muted', o.muted);
+    this.muteBtn.setAttribute('aria-pressed', String(o.muted));
+    this.muteBtn.setAttribute('aria-label', o.muted ? 'Unmute original audio' : 'Mute original audio');
     this.controls.origVol.set(o.muted ? 0 : o.volume);
     this.controls.origVol.row.classList.toggle('is-disabled', !hasOriginal);
     let note = '';

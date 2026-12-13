@@ -16,13 +16,11 @@
   <link rel="icon" type="image/png" href="assets/icon-180.png">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
   <link rel="stylesheet" href="app.css">
-  <link rel="stylesheet" href="/css/site-terminal.css">
-  <script defer src="/js/lab.js"></script>
   <script type="module" src="src/main.js"></script>
   <title>Lively for Web — edit Live Photos in your browser</title>
   <script defer src="/js/tide.js"></script>
 </head>
-<body data-site-terminal-standalone="lively">
+<body>
 <div class="app" id="app" data-state="empty" data-tab="looks">
 
   <header class="bar">
@@ -33,18 +31,20 @@
         <circle cx="22" cy="22" r="8" fill="none" stroke="#fff" stroke-width="2.6"/>
         <circle cx="22" cy="22" r="3.4" fill="#fff"/>
       </svg>
-      <span class="brand-copy"><strong>Lively</strong><span>for Web</span></span>
+      <span class="brand-copy"><strong>Lively<span class="brand-period">.</span></strong><span>the little motion studio</span></span>
     </button>
     <span class="doc-name" id="doc-name"></span>
     <div class="bar-tools">
+      <button class="btn ghost" id="btn-open" type="button" data-open title="Open another video (⌘O)"><span aria-hidden="true">＋</span><span class="open-label">Open video</span></button>
       <button class="icon-btn" id="btn-undo" type="button" title="Undo (⌘Z)" aria-label="Undo"><svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 5L3.5 9l4 4"/><path d="M4 9h8a4.5 4.5 0 010 9h-2"/></svg></button>
       <button class="icon-btn" id="btn-redo" type="button" title="Redo (⇧⌘Z)" aria-label="Redo"><svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 5l4 4-4 4"/><path d="M16 9H8a4.5 4.5 0 000 9h2"/></svg></button>
       <span class="bar-sep" aria-hidden="true"></span>
-      <button class="icon-btn" id="btn-compare" type="button" title="Before / after split (or hold \ )" aria-label="Compare before and after"><svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="M10 2.5v15"/></svg></button>
+      <button class="icon-btn" id="btn-compare" type="button" title="Before / after split (or hold \ )" aria-label="Compare before and after" aria-pressed="false"><svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="M10 2.5v15"/></svg></button>
       <button class="icon-btn" id="btn-keys" type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M5.5 8h1M9.5 8h1M13.5 8h1M6 12h8"/></svg></button>
       <button class="btn primary" id="btn-export" type="button" title="Export (⌘E)"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5V3m0 0L6.5 6.5M10 3l3.5 3.5"/><path d="M4 10.5v5.5h12v-5.5"/></svg><span>Export</span></button>
     </div>
     <nav class="bar-links">
+      <span class="local-label"><span class="dot" aria-hidden="true"></span> Made on your device</span>
       <a href="https://github.com/shoal-rat/Lively" target="_blank" rel="noopener">iPhone app</a>
       <a href="/">weikezhang.cn</a>
     </nav>
@@ -54,38 +54,45 @@
   <section class="welcome" id="welcome" aria-labelledby="welcome-title">
     <div class="welcome-top">
     <div class="welcome-hero">
-      <p class="kicker"><span class="dot" aria-hidden="true"></span> Live Photo editor · runs on your device</p>
-      <h1 id="welcome-title">Give your clips<br>a life of their own.</h1>
-      <p class="lede">Grade a Live Photo or any short video with 16 looks and 14 fine adjustments, turn it into a Loop, a Bounce or a Long Exposure, lay a soundtrack under it, and export MP4, GIF or the perfect still.</p>
+      <p class="kicker"><span class="dot" aria-hidden="true"></span> A small studio for your moving memories</p>
+      <h1 id="welcome-title">Small moments.<br>Beautifully <em>alive.</em></h1>
+      <p class="lede">A little color. A perfect loop. Your favorite sound.<br>Turn a Live Photo or short video into something worth keeping.</p>
+      <div class="import-card">
       <div class="welcome-actions">
         <button class="btn primary big" type="button" data-open>
           <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13V3.5m0 0L6.5 7M10 3.5L13.5 7"/><path d="M3.5 12.5v3a1.5 1.5 0 001.5 1.5h10a1.5 1.5 0 001.5-1.5v-3"/></svg>
-          Open a video
+          Open your video
         </button>
-        <span class="or">or drop a .MOV / .MP4 anywhere on this page</span>
+        <span class="or">or drop a file anywhere<br><small>MOV · MP4 · M4V · WebM</small></span>
       </div>
-      <p class="privacy"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="8.5" width="12" height="8.5" rx="2"/><path d="M7 8.5V6a3 3 0 016 0v2.5"/></svg> Nothing is uploaded — decoding, grading and export all happen in this tab.</p>
+      <p class="import-hint">Live Photo? Choose its motion (.MOV) file.</p>
+      </div>
+      <p class="privacy"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="8.5" width="12" height="8.5" rx="2"/><path d="M7 8.5V6a3 3 0 016 0v2.5"/></svg> Your media stays here. No uploads. No account.</p>
+      <div class="welcome-details"><span><b>16</b> color looks</span><span><b>4</b> motion effects</span><span>MP4 · GIF · JPEG</span></div>
     </div>
     <figure class="demo" aria-label="A sample clip cycling through looks">
+      <figcaption class="demo-caption"><span class="demo-dot" aria-hidden="true"></span> A little preview of the possibilities <span>01 / 16</span></figcaption>
       <div class="demo-screen">
         <canvas id="demo-canvas" width="540" height="720"></canvas>
         <span class="badge">LIVE</span>
         <span class="demo-look" id="demo-look">Original</span>
       </div>
-      <div class="demo-chips" id="demo-chips" aria-hidden="true"></div>
+      <div class="demo-bottom"><span>Find your feeling</span><button type="button" class="demo-pause" id="demo-pause" aria-label="Pause animated preview" aria-pressed="false">Pause preview</button></div>
+      <div class="demo-chips" id="demo-chips" role="group" aria-label="Preview a look"></div>
+      <button class="demo-edit" type="button" data-sample="golden">Make it yours <span aria-hidden="true">↗</span></button>
     </figure>
     </div>
 
     <div class="welcome-samples">
-      <h2>Or start with a sample</h2>
+      <div class="samples-heading"><div><p class="eyebrow">A playground, ready for you</p><h2>Try a little motion.</h2></div><p>Pick a sample and start creating.</p></div>
       <div class="sample-grid" id="sample-grid"></div>
     </div>
 
     <ul class="features">
-      <li><strong>Looks &amp; light</strong><span>16 looks with an amount dial, plus exposure, highlights, shadows, warmth, tint, grain and more — graded on the GPU while it plays.</span></li>
-      <li><strong>Live effects</strong><span>Live, Loop with a cross-faded seam, Bounce, and a real Long Exposure blend — the four iPhone effects.</span></li>
-      <li><strong>Sound</strong><span>Add music, record a voiceover or pick a built-in track; slide and trim it on the timeline with fades.</span></li>
-      <li><strong>Export</strong><span>Frame-accurate MP4 with sound, a looping GIF, or the key photo as a full-resolution JPEG.</span></li>
+      <li><span class="feature-number">01 / COLOR</span><strong>Set the mood.</strong><span>Pick a look, find the right light, and make every color yours.</span></li>
+      <li><span class="feature-number">02 / MOTION</span><strong>Keep it moving.</strong><span>Loop, bounce, or blend a moment into a long exposure.</span></li>
+      <li><span class="feature-number">03 / SOUND</span><strong>Give it a soundtrack.</strong><span>Add a song, a built-in track, or a voiceover of your own.</span></li>
+      <li><span class="feature-number">04 / KEEP</span><strong>Take it with you.</strong><span>Save a video, a looping GIF, or that one perfect frame.</span></li>
     </ul>
 
     <p class="welcome-foot">Lively for Web is the browser edition of <a href="https://github.com/shoal-rat/Lively" target="_blank" rel="noopener">Lively for iPhone</a>, which saves genuine Live Photos back to your library. Open source, MIT · <a href="/">Shoal/Rat Econ-CS Lab</a></p>
@@ -94,6 +101,7 @@
   <!-- editor -->
   <main class="editor" id="editor">
     <section class="stage" id="stage" aria-label="Preview">
+      <div class="stage-toolbar"><div><span class="stage-label">PREVIEW</span><span id="source-meta"></span></div><button class="stage-auto" id="btn-auto" type="button">✧ Auto enhance</button></div>
       <div class="stage-box" id="stage-box">
         <div class="canvas-wrap">
           <canvas id="view" aria-label="Edited preview. Click to play or pause; press and hold to see the original."></canvas>
@@ -103,6 +111,7 @@
           <span class="original-tag">Original</span>
         </div>
       </div>
+      <div class="stage-footer"><span id="preview-caption">Original · Live</span><span>Hold the picture to see original</span></div>
       <div class="busy" id="busy" hidden>
         <span class="busy-ring" aria-hidden="true"></span>
         <span id="busy-label">Preparing…</span>
@@ -122,7 +131,7 @@
   <div class="drop" id="drop" hidden><div class="drop-card">Drop your video to open it</div></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <input type="file" id="file-video" accept="video/*,.mov,.mp4,.m4v,.webm,.heic,.heif" multiple hidden>
+  <input type="file" id="file-video" accept="video/*,.mov,.mp4,.m4v,.webm,.heic,.heif,.jpg,.jpeg" multiple hidden>
   <input type="file" id="file-audio" accept="audio/*" hidden>
 
   <dialog class="keys" id="keys-dialog" aria-labelledby="keys-title">
