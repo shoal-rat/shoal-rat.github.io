@@ -11,6 +11,8 @@
   const toggle = get(".sea-toggle");
   const light = get(".sea-light");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  // Publish the preference together with the clock and the still frame.
+  let reduced = motion.matches;
   const phone = matchMedia("(max-width: 880px)");
   const moon = get(".sea-moon");
   const sun = get(".sea-sun");
@@ -131,7 +133,7 @@
   function moveSky(dt) {
     const target = Number(sunrise);
     const step = dt / crossingSeconds;
-    if (motion.matches) phase = target;
+    if (reduced) phase = target;
     else phase += clamp(target - phase, -step, step);
 
     const down = 1 - Math.abs(phase * 2 - 1);
@@ -482,7 +484,7 @@
   function paint(dt) {
     spray.clearRect(0, 0, w, h);
     tide(dt);
-    if (motion.matches) return;
+    if (reduced) return;
     if (dt && time >= nextJump && !fish.length) {
       const middle = phone.matches ? random(.36, .58) : random(.54, .68);
       school(w * middle, time < 3 ? 3 : Math.ceil(random(0, 2.4)), 1);
@@ -507,7 +509,7 @@
   }
 
   function sync() {
-    const running = !paused && visible && !document.hidden && !motion.matches;
+    const running = !paused && visible && !document.hidden && !reduced;
     controls.hidden = false;
     hero.classList.toggle("is-running", running);
     hero.classList.toggle("is-still", paused);
@@ -524,14 +526,14 @@
   }
 
   function settle() {
-    if (paused || motion.matches) return false;
+    if (paused || reduced) return false;
     paused = true;
     sync();
     return "settled";
   }
 
   function wake(px = w * (phone.matches ? .43 : .61), py = surface(px)) {
-    if (motion.matches) return "reduced";
+    if (reduced) return "reduced";
     paused = false;
     sync();
     if (!visible || document.hidden || time < nextWake) return "busy";
@@ -549,7 +551,7 @@
 
   // Keep both interfaces used by the site terminal.
   window.__sea = {
-    get state() { return motion.matches ? "reduced" : paused ? "still" : "alive"; },
+    get state() { return reduced ? "reduced" : paused ? "still" : "alive"; },
     play: () => wake(), settle
   };
   window.__setSea = alive => alive ? wake() : settle();
@@ -563,7 +565,7 @@
   });
   sea.addEventListener("click", event => {
     if (moon.contains(event.target) || sun.contains(event.target)) return changeLight();
-    if (motion.matches || paused) return;
+    if (reduced || paused) return;
     const rect = sea.getBoundingClientRect();
     wake(event.clientX - rect.left, event.clientY - rect.top);
   });
@@ -584,7 +586,8 @@
   }, { passive: true });
   hero.addEventListener("pointerleave", () => { pointerX = pointerY = 0; });
   document.addEventListener("visibilitychange", sync);
-  motion.addEventListener("change", () => {
+  motion.addEventListener("change", event => {
+    reduced = event.matches;
     sync();
     measure();
   });
