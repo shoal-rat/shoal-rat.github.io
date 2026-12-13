@@ -16,11 +16,11 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
   <link rel="alternate icon" href="/images/favicon.ico">
   <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
-  <link rel="preload" as="image" href="/images/ukiyo-wave-hero.jpg">
+  <link rel="preload" as="image" href="/images/projects/shoal-rat-github-io.jpg">
   <link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
-  <link rel="stylesheet" href="/css/main.css?v=ink3">
+  <link rel="stylesheet" href="/css/main.css?v=ink4">
   <link rel="alternate" href="/atom.xml" title="Shoal/Rat Econ-CS Lab" type="application/atom+xml">
-  <script defer src="/js/lab.js?v=ink3"></script>
+  <script defer src="/js/lab.js?v=ink4"></script>
   <title>Projects | Shoal/Rat Econ-CS Lab</title>
   <script defer src="/js/tide.js"></script>
 </head>
@@ -45,32 +45,27 @@
     </div>
   </nav>
 </header>
-  <main id="main">
-
-    <section class="page-intro">
-      <p class="eyebrow">gh repo list shoal-rat --public</p>
-      <h1>Project console</h1>
-      <p>Public GitHub repositories read from their own READMEs, manifests, and file layouts, then rewritten as short working notes.</p>
-    </section>
-    <section class="section split-section">
-      <div>
-        <p class="eyebrow">repo telemetry</p>
-        <h2>24 public repositories, grouped by what they actually do.</h2>
-        <p>Private repositories are intentionally not listed on the public site. Forks are marked as forks, while original public repos are treated as lab projects.</p>
-      </div>
-      <div class="matrix-list">
-        <a href="#live-builds"><span>running on this site</span><strong>5</strong></a>
-        <a href="#featured-projects"><span>featured systems</span><strong>6</strong></a>
-        <a href="#all-projects"><span>public index</span><strong>24</strong></a>
-        <a href="https://github.com/shoal-rat" target="_blank" rel="noopener"><span>GitHub profile</span><strong><i class="fab fa-github" aria-hidden="true"></i></strong></a>
+  <main id="main" class="folio projects-page">
+    <section class="page-intro folio-intro">
+      <div class="intro-grid">
+        <div>
+          <p class="eyebrow">Code &amp; experiments</p>
+          <h1>Projects</h1>
+          <p>Play a game, try a photo editor or explore the research behind my software.</p>
+        </div>
+        <figure class="intro-art">
+          <img src="/images/projects/shoal-rat-github-io.jpg" alt="A vermilion seal over breaking waves" decoding="async">
+        </figure>
       </div>
     </section>
+    <nav class="collection-nav" aria-label="Project collections">
+      <a href="#live-builds">Live builds <span>05</span></a>
+      <a href="#featured-projects">Selected <span>06</span></a>
+      <a href="#all-projects">All projects <span>24</span></a>
+      <a class="source" href="https://github.com/shoal-rat" target="_blank" rel="noopener"><i class="fab fa-github" aria-hidden="true"></i> GitHub</a>
+    </nav>
     <section class="section" id="live-builds">
-      <div class="section-head">
-        <p class="eyebrow">ls ~/live</p>
-        <h2>Running on this site</h2>
-        <p>Five builds are hosted here and run entirely in the browser. Nothing to install, and nothing you open is uploaded.</p>
-      </div>
+      <h2 class="collection-title">Live builds</h2>
       <div class="live-grid">
         <a class="live-card" href="/majo-no-tabitabi/">
           <span class="live-media"><img src="/majo-no-tabitabi/sea.webp" alt="" width="1920" height="1080" loading="lazy"></span>
@@ -120,10 +115,7 @@
       </div>
     </section>
     <section class="section" id="featured-projects">
-      <div class="section-head">
-        <p class="eyebrow">featured.remotes</p>
-        <h2>Systems with the strongest research signal</h2>
-      </div>
+      <h2 class="collection-title">Selected projects</h2>
       <div class="project-grid">
 
   <article class="project-card">
@@ -250,11 +242,8 @@
   </article>
 </div>
     </section>
-    <section class="section" id="all-projects">
-      <div class="section-head">
-        <p class="eyebrow">all.public.repos</p>
-        <h2>Full public project index</h2>
-      </div>
+    <section class="section" id="all-projects" data-filter="projects">
+      <h2 class="collection-title">All projects</h2>
       <div class="project-grid">
 
   <article class="project-card">

@@ -16,11 +16,11 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
   <link rel="alternate icon" href="/images/favicon.ico">
   <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
-  <link rel="preload" as="image" href="/images/ukiyo-wave-hero.jpg">
+  <link rel="preload" as="image" href="/images/spots/spot-aboutme.jpg">
   <link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
-  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/main.css?v=ink4">
   <link rel="alternate" href="/atom.xml" title="Shoal/Rat Econ-CS Lab" type="application/atom+xml">
-  <script defer src="/js/lab.js"></script>
+  <script defer src="/js/lab.js?v=ink4"></script>
   <title>AboutMe | Shoal/Rat Econ-CS Lab</title>
   <script defer src="/js/tide.js"></script>
 </head>
@@ -45,69 +45,66 @@
     </div>
   </nav>
 </header>
-  <main id="main">
-
-    <section class="page-intro">
+  <main id="main" class="folio profile-page">
+    <section class="page-intro folio-intro">
       <div class="intro-grid">
         <div>
-          <p class="eyebrow">cat ~/.profile</p>
+          <p class="eyebrow">Research profile</p>
           <h1>shoral rat</h1>
-          <p>A research-oriented Econ-CS builder working where firm strategy, climate policy, data science, and AI tooling collide.</p>
+          <p>I study how firms respond to climate policy and new technology. I build tools that turn historical records and hard-to-read documents into data.</p>
+          <div class="profile-actions"><a class="button primary" href="/assets/shoral-rat-cv.pdf" target="_blank" rel="noopener">View CV <i class="fa fa-arrow-right" aria-hidden="true"></i></a><a class="read-link" href="mailto:zwk@outlook.sg">Email me <i class="fa fa-envelope" aria-hidden="true"></i></a></div>
         </div>
         <figure class="intro-art">
-          <img src="/images/spots/spot-aboutme.jpg" alt="A scholar's desk with inkstone, brush and a glowing terminal" loading="lazy">
+          <img src="/images/spots/spot-aboutme.jpg" alt="A writing desk with an inkstone, a monitor and plum blossoms" decoding="async">
         </figure>
       </div>
     </section>
-    <section class="section about-terminal">
-      <div class="terminal-card">
-        <div class="terminal-title"><span></span><strong>research.kernel</strong></div>
-        <pre><code>focus = [
-  "firm strategy under technological and regulatory shifts",
-  "data-driven competitive dynamics",
-  "causal inference with text-as-data and computer vision"
-]</code></pre>
+    <section class="section profile-work" aria-labelledby="research">
+      <h2 class="collection-title" id="research">Research</h2>
+      <div class="story-grid">
+        <article class="story-panel">
+          <h3>Historical data</h3>
+          <p>My predoctoral work at Oxford Saïd Business School includes extracting data from 19th-century ledgers with LLM-OCR, automating systematic reviews and analysing historical financial records.</p>
+        </article>
+        <article class="story-panel">
+          <h3>Climate finance</h3>
+          <p>My research on the ERC SMOOTH Project explores firms’ exposure to the low-carbon transition using Carbon VaR scenarios and mappings between industry codes and IPCC process categories.</p>
+        </article>
+        <article class="story-panel">
+          <h3>Reproducibility</h3>
+          <p>My working paper compares methods for handling missing data across published management studies. I built a reproducible workflow for comparing those methods on the same datasets.</p>
+        </article>
       </div>
-      <div class="terminal-card">
-        <div class="terminal-title"><span></span><strong>toolchain.methods</strong></div>
-        <div class="skill-cloud">
+    </section>
+    <section class="section methods">
+      <div>
+        <h2 class="collection-title">Methods &amp; tools</h2>
+        <p>I use causal inference, text analysis and computer vision to study firm strategy, competition and regulatory change.</p>
+      </div>
+      <div class="skill-cloud">
           <span>Python</span><span>R</span><span>Stata</span><span>Git</span><span>PyTorch</span><span>scikit-learn</span>
           <span>LLM-OCR</span><span>RAG</span><span>LangChain</span><span>LlamaIndex</span>
           <span>DiD</span><span>IV/2SLS</span><span>RDD</span><span>Panel Data</span><span>VAR</span>
         </div>
-      </div>
     </section>
-    <section class="section story-grid">
-      <article class="story-panel accent-teal">
-        <h2>Research build</h2>
-        <p>Pre-doc research assistant work at Oxford Said Business School includes an LLM-OCR pipeline for 19th-century ledgers, systematic-review automation, and econometric analysis of historical financial data.</p>
-      </article>
-      <article class="story-panel accent-amber">
-        <h2>Climate finance</h2>
-        <p>Research trainee work on the ERC SMOOTH Project studies firm-level exposure to carbon transition risk, Carbon VaR scenarios, and mappings between industry codes and IPCC process categories.</p>
-      </article>
-      <article class="story-panel accent-magenta">
-        <h2>Reproducible analysis</h2>
-        <p>Current working paper work benchmarks missing-data methods across published managerial-science datasets and turns method choice into a reproducible pipeline rather than a hidden assumption.</p>
-      </article>
-    </section>
-    <section class="section timeline">
+    <h2 class="section collection-title education">Education</h2>
+    <section class="section timeline" aria-label="Education">
       <article class="timeline-row">
-        <time datetime="2024">2024-2026</time>
+        <time datetime="2024">2024–2026</time>
         <div>
           <h2>Master in Economics (Research)</h2>
-          <p>Ecole Polytechnique, HEC Paris, and Institut Polytechnique de Paris. Research track spanning economics, strategy, and empirical methods.</p>
+          <p>École Polytechnique, HEC Paris, and Institut Polytechnique de Paris. Research track spanning economics, strategy, and empirical methods.</p>
         </div>
       </article>
       <article class="timeline-row">
-        <time datetime="2024">2024-2027</time>
+        <time datetime="2024">2024–2027</time>
         <div>
           <h2>Master of Data Science</h2>
           <p>The University of Texas at Austin. Online data science training layered onto economics research.</p>
         </div>
       </article>
       <article class="timeline-row">
-        <time datetime="2020">2020-2024</time>
+        <time datetime="2020">2020–2024</time>
         <div>
           <h2>Bachelor of Economics, Public Finance</h2>
           <p>Jilin University. Thesis on carbon tax effects on industrial emissions using panel data.</p>
@@ -116,9 +113,8 @@
     </section>
     <section class="section split-section">
       <div>
-        <p class="eyebrow">open channels</p>
-        <h2>Research notes, code traces, and public experiments.</h2>
-        <p>The site is intentionally written under the alias shoral rat. The public trail is about methods, projects, and tools, not personal-name branding.</p>
+        <h2>Get in touch</h2>
+        <p>I publish my code and research notes here under the name shoral rat.</p>
       </div>
       <div class="link-stack">
         <a href="https://github.com/shoal-rat" target="_blank" rel="noopener"><i class="fab fa-github" aria-hidden="true"></i><span>github.com/shoal-rat</span></a>

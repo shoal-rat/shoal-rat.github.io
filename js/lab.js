@@ -212,9 +212,9 @@
       document.body.append(section);
     } else {
       if (!main) return;
-      const intro = main.querySelector(":scope > .page-intro");
-      if (intro) intro.insertAdjacentElement("afterend", section);
-      else main.insertAdjacentElement("afterbegin", section);
+      host.classList.add("is-collapsed");
+      section.classList.add("folio-terminal", "is-collapsed");
+      main.append(section);
     }
   }
 
@@ -455,7 +455,7 @@
   field.addEventListener("select", syncCursor);
   field.addEventListener("keydown", (event) => {
     if (event.isComposing) return;
-    if (event.key === "Escape" && isHero) {
+    if (event.key === "Escape" && !isStandalone) {
       toggle.click();
       toggle.focus({ preventScroll: true });
       return;
@@ -501,7 +501,10 @@
   });
 
   host.addEventListener("click", (event) => {
-    if (host.classList.contains("is-collapsed")) return;
+    if (host.classList.contains("is-collapsed")) {
+      if (!isHero && !isStandalone) toggle.click();
+      return;
+    }
     if (!event.target.closest(".console-out, button, kbd")) field.focus();
   });
   document.addEventListener("keydown", (event) => {
@@ -523,13 +526,174 @@
   syncCursor();
 })();
 
+/* Notebook pages. Keep the sections and all their anchors usable without JS. */
+(function () {
+  const main = document.querySelector("main#main");
+  if (!main || document.body.matches(".is-home, [data-site-terminal-standalone]")) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const intro = main.querySelector(".page-intro");
+  if (intro) {
+    const svgNS = "http://www.w3.org/2000/svg";
+    const waves = document.createElementNS(svgNS, "svg");
+    waves.setAttribute("class", "folio-waves");
+    waves.setAttribute("aria-hidden", "true");
+    waves.setAttribute("viewBox", "0 0 760 220");
+    waves.setAttribute("preserveAspectRatio", "none");
+    for (let i = 0; i < 17; i++) {
+      const curve = document.createElementNS(svgNS, "path");
+      const y = 16 + i * 6;
+      curve.setAttribute("d", "M-10 " + (110 + y) + " C210 " + (165 + i * 3) +
+        " 252 " + (y - 81) + " 431 " + (y + 60) +
+        " S636 " + (y + 76 - i * 6) + " 794 " + (y - 35));
+      curve.style.setProperty("--i", i);
+      curve.setAttribute("pathLength", "1");
+      waves.append(curve);
+    }
+    intro.prepend(waves);
+  }
+
+  function arrive(panel) {
+    if (reduce.matches || !panel.animate) return;
+    panel.animate([{ opacity: .38, translate: "0 12px" }, { opacity: 1, translate: "0 0" }],
+      { duration: 460, easing: "cubic-bezier(.15,.83,.3,1)" });
+  }
+
+  const nav = main.querySelector(".projects-page .collection-nav");
+  if (nav) {
+    const anchors = [...nav.querySelectorAll('a[href^="#"]')];
+    const panels = anchors.map(a => document.getElementById(a.hash.slice(1)));
+    function select(hash, animate) {
+      const chosen = Math.max(0, anchors.findIndex(a => a.hash === hash));
+      panels.forEach((section, index) => {
+        section.hidden = index !== chosen;
+        if (section.hidden) anchors[index].removeAttribute("aria-current");
+        else anchors[index].setAttribute("aria-current", "true");
+      });
+      if (animate) arrive(panels[chosen]);
+    }
+    if (panels.every(Boolean)) {
+      nav.classList.add("enhanced");
+      select(location.hash, false);
+      for (const a of anchors) {
+        a.addEventListener("click", event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+          event.preventDefault();
+          if (location.hash !== a.hash) history.pushState(null, "", a.hash);
+          select(a.hash, true);
+        });
+      }
+      window.addEventListener("hashchange", () => select(location.hash, true));
+    }
+  }
+
+  // Filter the actual published cards, including their language and tools.
+  for (const panel of main.querySelectorAll("[data-filter]")) {
+    const notes = panel.dataset.filter === "notes";
+    const cards = [...panel.querySelectorAll(notes ? ".timeline-row" : ".project-card")];
+    const entries = cards.map(card => ({
+      card, year: card.querySelector("time")?.dateTime.slice(0, 4),
+      text: card.textContent.toLowerCase().replace(/\s+/g, " ")
+    }));
+    const bar = document.createElement("div");
+    bar.className = "filter-bar";
+    const input = document.createElement("input");
+    input.type = "search";
+    input.placeholder = notes ? "Search titles and tags" : "Find a project, language or tool";
+    input.setAttribute("aria-label", input.placeholder);
+    const count = document.createElement("span");
+    count.className = "filter-count";
+    count.setAttribute("role", "status");
+    bar.append(input);
+    let year = "";
+    function filter() {
+      const terms = input.value.toLowerCase().trim().split(/\s+/);
+      let shown = 0;
+      for (const row of entries) {
+        const match = (!year || row.year === year) && terms.every(term => row.text.includes(term));
+        row.card.hidden = !match;
+        if (match) shown++;
+      }
+      count.textContent = shown ? shown + " of " + entries.length : "No matches";
+    }
+    if (notes) {
+      const years = document.createElement("div");
+      years.className = "year-picker";
+      years.setAttribute("role", "group");
+      years.setAttribute("aria-label", "Publication year");
+      for (const value of ["", ...new Set(entries.map(row => row.year))]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = value || "All years";
+        button.setAttribute("aria-pressed", String(value === year));
+        button.addEventListener("click", () => {
+          year = value;
+          for (const el of years.children) el.setAttribute("aria-pressed", String(el === button));
+          filter();
+        });
+        years.append(button);
+      }
+      bar.prepend(years);
+    }
+    bar.append(count);
+    if (notes) panel.prepend(bar);
+    else panel.querySelector(".project-grid").before(bar);
+    input.addEventListener("input", filter);
+    filter();
+  }
+
+  const article = main.querySelector(".article-shell");
+  if (!article) return;
+  const body = article.querySelector(".article-body");
+  if (reduce.matches) {
+    for (const clip of body.querySelectorAll("video[autoplay][controls]")) {
+      clip.autoplay = false;
+      clip.pause();
+    }
+  }
+  const headings = [...body.querySelectorAll("h2, h3")];
+  const meter = document.createElement("div");
+  meter.className = "reading-progress";
+  meter.setAttribute("aria-hidden", "true");
+  document.body.append(meter);
+  function update() {
+    const bounds = article.getBoundingClientRect();
+    const length = Math.max(1, bounds.height - innerHeight);
+    meter.style.transform = "scaleX(" + Math.max(0, Math.min(1, -bounds.top / length)) + ")";
+  }
+  let pending = false;
+  function requestUpdate() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => { pending = false; update(); });
+  }
+  addEventListener("scroll", requestUpdate, { passive: true });
+  addEventListener("resize", requestUpdate);
+  if (window.ResizeObserver) new ResizeObserver(requestUpdate).observe(article);
+  update();
+  if (headings.length > 1) {
+    const contents = document.createElement("details");
+    contents.className = "reading-index";
+    const summary = document.createElement("summary");
+    summary.textContent = "On this page";
+    contents.append(summary);
+    headings.forEach((heading, i) => {
+      if (!heading.id) heading.id = "note-section-" + (i + 1);
+      const link = document.createElement("a");
+      link.textContent = heading.textContent;
+      link.href = "#" + encodeURIComponent(heading.id);
+      contents.append(link);
+    });
+    body.before(contents);
+  }
+})();
+
 /* Animate only on entry. Nothing starts hidden, even if a tab is restored
    midway down the page or the user jumps directly to an anchor. */
 (function () {
   if (!window.IntersectionObserver || !Element.prototype.animate) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const cards = document.querySelectorAll(
-    ".post-card, .project-card, .resource-card, .story-panel, .taxonomy-card, .timeline-row, .logic-panel, .feature-card, .live-card, .note-list li, .section-bar, .ledger-stats > div"
+    ".post-card, .project-card, .resource-card, .story-panel, .taxonomy-card, .timeline-row, .logic-panel, .feature-card, .live-card, .topic, .note-list li, .section-bar, .ledger-stats > div"
   );
   if (!cards.length) return;
 

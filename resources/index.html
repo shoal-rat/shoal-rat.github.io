@@ -16,11 +16,11 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
   <link rel="alternate icon" href="/images/favicon.ico">
   <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
-  <link rel="preload" as="image" href="/images/ukiyo-wave-hero.jpg">
+  <link rel="preload" as="image" href="/images/spots/spot-resources.jpg">
   <link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
-  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/main.css?v=ink4">
   <link rel="alternate" href="/atom.xml" title="Shoal/Rat Econ-CS Lab" type="application/atom+xml">
-  <script defer src="/js/lab.js"></script>
+  <script defer src="/js/lab.js?v=ink4"></script>
   <title>Resources | Shoal/Rat Econ-CS Lab</title>
   <script defer src="/js/tide.js"></script>
 </head>
@@ -45,26 +45,51 @@
     </div>
   </nav>
 </header>
-  <main id="main">
-
-    <section class="page-intro">
+  <main id="main" class="folio resources-page">
+    <section class="page-intro folio-intro">
       <div class="intro-grid">
         <div>
-          <p class="eyebrow">Resource bay</p>
-          <h1>Tools and references worth keeping close.</h1>
-          <p>A lightweight directory for GPT assistants, code experiments, and useful public links.</p>
+          <p class="eyebrow">Tools &amp; references</p>
+          <h1>Resources</h1>
+          <p>Find a writing or coding assistant, download my CV, or search the code directory.</p>
         </div>
         <figure class="intro-art">
-          <img src="/images/spots/spot-resources.jpg" alt="An open toolbox of brushes and tools" loading="lazy">
+          <img src="/images/spots/spot-resources.jpg" alt="A woodblock toolbox of brushes" decoding="async">
         </figure>
       </div>
     </section>
-    <section class="section">
-      <div class="section-head">
-        <p class="eyebrow">resource.project_index</p>
-        <h2>GitHub project notes</h2>
-        <p>Every public repository currently visible from the GitHub profile, with private repos excluded from the public site.</p>
+    <section class="section" id="quick-links">
+      <h2 class="collection-title">Assistants &amp; links</h2>
+      <div class="resource-grid">
+        <article class="resource-card">
+          <h2>Code Mentor</h2>
+          <p>Work through a coding problem with questions and hints.</p>
+          <a class="read-link" href="https://chat.openai.com/g/g-fPNXmJ5Co-code-mentor" target="_blank" rel="noopener"><span>Open GPT</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+        </article>
+        <article class="resource-card">
+          <h2>Personal Statement Specialist</h2>
+          <p>Refine a personal statement with feedback on structure, voice and evidence.</p>
+          <a class="read-link" href="https://chat.openai.com/g/g-UbEp9ALjg-personal-statement-specialist" target="_blank" rel="noopener"><span>Open GPT</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+        </article>
+        <article class="resource-card">
+          <h2>IELTS Writing Advisor</h2>
+          <p>Practice IELTS writing and get feedback on your draft.</p>
+          <a class="read-link" href="https://chat.openai.com/g/g-65u5qPCLS-ielts-writing-advisor" target="_blank" rel="noopener"><span>Open GPT</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+        </article>
+        <article class="resource-card">
+          <h2>GitHub profile</h2>
+          <p>Source code, experiments, and public project history.</p>
+          <a class="read-link" href="https://github.com/shoal-rat" target="_blank" rel="noopener"><span>Open GitHub</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+        </article>
+        <article class="resource-card">
+          <h2>CV PDF</h2>
+          <p>Academic background, research experience and technical skills.</p>
+          <a class="read-link" href="/assets/shoral-rat-cv.pdf" target="_blank" rel="noopener"><span>Open CV</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+        </article>
       </div>
+    </section>
+    <section class="section" id="directory" data-filter="projects">
+      <h2 class="collection-title">Code directory</h2>
       <div class="project-grid compact-grid">
 
   <article class="project-card is-compact">
@@ -553,40 +578,7 @@
   </article>
 </div>
       <div class="section-actions">
-        <a class="button" href="/projects/"><i class="fa fa-code-branch" aria-hidden="true"></i><span>Open project console</span></a>
-      </div>
-    </section>
-    <section class="section">
-      <div class="section-head">
-        <p class="eyebrow">assistant.links</p>
-        <h2>GPT assistants and profile links</h2>
-      </div>
-      <div class="resource-grid">
-        <article class="resource-card">
-          <h2>Code Mentor</h2>
-          <p>A GPT assistant focused on learning the logic behind programming problems before jumping to solutions.</p>
-          <a class="read-link" href="https://chat.openai.com/g/g-fPNXmJ5Co-code-mentor" target="_blank" rel="noopener"><span>Open GPT</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
-        </article>
-        <article class="resource-card">
-          <h2>Personal Statement Specialist</h2>
-          <p>A writing assistant for refining statements with clearer structure, voice, and evidence.</p>
-          <a class="read-link" href="https://chat.openai.com/g/g-UbEp9ALjg-personal-statement-specialist" target="_blank" rel="noopener"><span>Open GPT</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
-        </article>
-        <article class="resource-card">
-          <h2>IELTS Writing Advisor</h2>
-          <p>A focused advisor for IELTS writing practice and feedback loops.</p>
-          <a class="read-link" href="https://chat.openai.com/g/g-65u5qPCLS-ielts-writing-advisor" target="_blank" rel="noopener"><span>Open GPT</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
-        </article>
-        <article class="resource-card">
-          <h2>GitHub profile</h2>
-          <p>Source code, experiments, and public project history.</p>
-          <a class="read-link" href="https://github.com/shoal-rat" target="_blank" rel="noopener"><span>Open GitHub</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
-        </article>
-        <article class="resource-card">
-          <h2>CV PDF</h2>
-          <p>A formal CV attachment for applications and academic context. The site keeps the public alias; the document can carry formal details.</p>
-          <a class="read-link" href="/assets/shoral-rat-cv.pdf" target="_blank" rel="noopener"><span>Open CV</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
-        </article>
+        <a class="button" href="/projects/"><i class="fa fa-code-branch" aria-hidden="true"></i><span>View project gallery</span></a>
       </div>
     </section>
   </main>
