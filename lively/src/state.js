@@ -2,7 +2,7 @@
    export, so what you see is exactly what gets rendered. Every committed
    change is a snapshot on the undo stack. */
 
-import { Emitter, clamp } from './util.js?v=studio-20261213';
+import { Emitter, clamp } from './util.js?v=live-20261213';
 
 /* ---------------------------------------------------------------- adjust */
 
@@ -85,9 +85,9 @@ export const ASPECTS = [
 ];
 
 export const EFFECTS = [
-  { id: 'live', name: 'Live', hint: 'Plays like the photo was taken — once, with sound.' },
-  { id: 'loop', name: 'Loop', hint: 'An endless loop with the seam cross-faded away.' },
-  { id: 'bounce', name: 'Bounce', hint: 'Plays forward, then backward, forever.' },
+  { id: 'live', name: 'Live', hint: 'Keeps the original motion and sound. Preview repeats.' },
+  { id: 'loop', name: 'Loop', hint: 'Fades the end into the start. Original audio is muted.' },
+  { id: 'bounce', name: 'Bounce', hint: 'Plays forward and back. Original audio is muted.' },
   { id: 'longexposure', name: 'Long Exposure', hint: 'Blends every frame into one still, like a slow shutter.' },
 ];
 

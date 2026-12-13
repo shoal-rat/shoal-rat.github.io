@@ -3,11 +3,11 @@
    document on every change; drags mutate the store live and commit on
    release so each gesture is one undo step. */
 
-import { el, clamp, fmtTime, debounce } from './util.js?v=studio-20261213';
-import { MAX_TRIM } from './state.js?v=studio-20261213';
-import { passInfo } from './player.js?v=studio-20261213';
-import { drawWave } from './audio.js?v=studio-20261213';
-import { drawCover } from './media.js?v=studio-20261213';
+import { el, clamp, fmtTime, debounce } from './util.js?v=live-20261213';
+import { MAX_TRIM } from './state.js?v=live-20261213';
+import { passInfo } from './player.js?v=live-20261213';
+import { drawWave } from './audio.js?v=live-20261213';
+import { drawCover } from './media.js?v=live-20261213';
 
 const PAD = 18;
 const MIN_TRIM = 0.3;
@@ -155,7 +155,8 @@ export class Timeline {
     this.trimEnd.min = a + min;
     this.trimEnd.max = Math.min(source.duration, a + MAX_TRIM);
     this.durationLabel.textContent = `${(b - a).toFixed(2)} s selected · ${passInfo(edit).length.toFixed(2)} s output`;
-    this.prevBtn.disabled = this.nextBtn.disabled = edit.effect === 'longexposure';
+    this.prevBtn.disabled = this.nextBtn.disabled = this.playBtn.disabled = edit.effect === 'longexposure';
+    this.keyBtn.hidden = edit.effect === 'longexposure';
     const xa = this.x(a);
     const xb = this.x(b);
 
@@ -196,7 +197,10 @@ export class Timeline {
       const x = this.x(t);
       const major = Math.abs(t / step - Math.round(t / step)) < 1e-6;
       rc.fillRect(Math.round(x), major ? 10 : 14, 1, major ? 8 : 4);
-      if (major) rc.fillText(fmtTime(t, step < 1 ? 1 : 0), x + 3, 9);
+      if (major) {
+        const label = fmtTime(t, step < 1 ? 1 : 0);
+        rc.fillText(label, Math.min(x + 3, w - rc.measureText(label).width - 2), 9);
+      }
     }
 
     // soundtrack lane
@@ -332,14 +336,15 @@ export class Timeline {
     this.root.classList.add('is-dragging');
 
     let move;
+    if (['in', 'out', 'window', 'key', 'lane'].includes(role)) this.app.pause();
     if (role === 'in' || role === 'out') {
       move = (e) => {
         const t = clamp(toTime(e.clientX), 0, dur);
         store.update((d) => {
           if (role === 'in') {
-            d.trim.in = clamp(t, Math.max(0, d.trim.out - MAX_TRIM), d.trim.out - MIN_TRIM);
+            d.trim.in = clamp(t, Math.max(0, d.trim.out - MAX_TRIM), d.trim.out - Math.min(MIN_TRIM, dur));
           } else {
-            d.trim.out = clamp(t, d.trim.in + MIN_TRIM, Math.min(dur, d.trim.in + MAX_TRIM));
+            d.trim.out = clamp(t, d.trim.in + Math.min(MIN_TRIM, dur), Math.min(dur, d.trim.in + MAX_TRIM));
           }
           d.keyTime = clamp(d.keyTime, d.trim.in, d.trim.out);
         }, 'trim');
@@ -400,10 +405,16 @@ export class Timeline {
       const reason = { in: 'trim', out: 'trim', window: 'trim', key: 'key' }[role] || (role.startsWith('track') ? 'track' : null);
       if (reason) {
         store.commit(reason);
-        if (reason === 'trim') { this.fitView(); this.app.afterTrim(); }
+        if (reason === 'trim') {
+          this.fitView();
+          this.app.seek(role === 'out' ? edit.trim.out : role === 'in' ? edit.trim.in : edit.keyTime);
+          this.app.afterTrim();
+        }
         if (reason === 'key') this.app.seek(store.edit.keyTime);
       }
-      if (Math.abs(e.clientX - startX) < 3 && role === 'key') this.app.seek(edit.keyTime);
+      if (role === 'window' && Math.abs(e.clientX - startX) < 3) {
+        this.app.seek(clamp(toTime(startX), edit.trim.in, edit.trim.out));
+      }
     };
     this.body.addEventListener('pointermove', move);
     this.body.addEventListener('pointerup', up);
@@ -428,8 +439,10 @@ export class Timeline {
     const up = () => {
       this.overview.removeEventListener('pointermove', move);
       this.overview.removeEventListener('pointerup', up);
+      this.overview.removeEventListener('pointercancel', up);
     };
     this.overview.addEventListener('pointermove', move);
     this.overview.addEventListener('pointerup', up);
+    this.overview.addEventListener('pointercancel', up);
   }
 }

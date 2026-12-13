@@ -1,15 +1,15 @@
 /* Inspector panels: Looks, Adjust, Live, Crop, Audio. Controls read from
    and write to the store; sync() re-reads everything after undo/redo. */
 
-import { el, $$, clamp, fmtTime, choiceKeys } from './util.js?v=studio-20261213';
+import { el, $$, clamp, fmtTime, choiceKeys } from './util.js?v=live-20261213';
 import {
   ADJUST_GROUPS, IDENTITY_ADJUST, LOOKS, ASPECTS, EFFECTS, SPEEDS,
   lookById, loadCustomLooks, saveCustomLooks, lookFromEdit,
-} from './state.js?v=studio-20261213';
-import { gradeParams, Renderer } from './gl.js?v=studio-20261213';
-import { SOUNDTRACKS } from './samples.js?v=studio-20261213';
-import { passInfo } from './player.js?v=studio-20261213';
-import { ICONS } from './icons.js?v=studio-20261213';
+} from './state.js?v=live-20261213';
+import { gradeParams, Renderer, cropGeometry } from './gl.js?v=live-20261213';
+import { SOUNDTRACKS } from './samples.js?v=live-20261213';
+import { passInfo } from './player.js?v=live-20261213';
+import { ICONS } from './icons.js?v=live-20261213';
 
 export const TABS = [
   { id: 'looks', label: 'Looks' },
@@ -95,7 +95,7 @@ export class Inspector {
     });
     this.panels = el('div', { class: 'insp-panels' });
     this.resetButton = el('button', { type: 'button', class: 'btn text small', onclick: () => this.app.resetEdits(), disabled: true }, 'Reset edits');
-    this.root.append(el('div', { class: 'insp-heading' }, el('span', { class: 'eyebrow' }, 'YOUR STUDIO'), el('strong', {}, 'Make it your own.')), this.tabBar, this.panels,
+    this.root.append(this.tabBar, this.panels,
       el('div', { class: 'insp-footer' }, el('span', {}, 'Edits stay in this tab'), this.resetButton));
     this.panels.append(
       this.buildLooks(), this.buildAdjust(), this.buildLive(), this.buildCrop(), this.buildAudio(),
@@ -106,6 +106,7 @@ export class Inspector {
   }
 
   show(id) {
+    if (this.tab !== id) this.panels.scrollTop = 0;
     this.tab = id;
     $$('.insp-tab', this.tabBar).forEach((b) => {
       const on = b.dataset.tab === id;
@@ -279,36 +280,58 @@ export class Inspector {
 
   buildLive() {
     const panel = el('section', { class: 'panel', 'data-panel': 'live' });
-    panel.append(el('div', { class: 'panel-head' }, el('h2', {}, 'Live effect')));
+    const jump = el('button', { type: 'button', class: 'btn text small', onclick: () => {
+      this.app.pause();
+      this.app.seek(this.edit.keyTime);
+    } }, 'View cover');
+    const setKey = el('button', { type: 'button', class: 'btn ghost small',
+      onclick: () => this.app.setKeyPhoto() }, 'Use playhead');
+    this.keyThumb = el('canvas', { class: 'key-thumb', width: 192, height: 192, 'aria-label': 'Key photo thumbnail' });
+    this.keyTime = el('output', { class: 'key-time', for: 'cover-slider' });
+    this.keySlider = el('input', { id: 'cover-slider', type: 'range', step: '0.01', min: 0,
+      'aria-label': 'Key photo in selected clip' });
+    this.keySlider.addEventListener('input', () => {
+      const time = clamp(this.edit.trim.in + this.keySlider.valueAsNumber, this.edit.trim.in, this.edit.trim.out);
+      this.app.pause();
+      this.app.seek(time);
+      this.store.update(d => { d.keyTime = time; }, 'key');
+    });
+    this.keySlider.addEventListener('change', () => this.store.commit('key'));
+    this.coverSection = el('div', { class: 'cover-section' },
+      el('div', { class: 'panel-head' }, el('h2', {}, 'Key photo'), this.keyTime),
+      el('div', { class: 'key-card' }, this.keyThumb,
+        el('div', { class: 'key-copy' }, this.keySlider, el('div', { class: 'key-actions' }, setKey, jump))));
+    this.clipLength = el('span', { class: 'clip-length' });
+    this.durationPicks = [1.5, 2, 3, 5].map(seconds =>
+      el('button', { type: 'button', 'data-seconds': seconds, onclick: () => this.app.frameCover(seconds),
+        title: 'Center the selection on the key photo' }, `${seconds} s`));
+    panel.append(this.coverSection,
+      el('div', { class: 'panel-sub split-label' }, 'Clip length', this.clipLength),
+      el('div', { class: 'clip-lengths', role: 'group', 'aria-label': 'Trim around the key photo' }, this.durationPicks),
+      el('div', { class: 'panel-sub' }, 'Motion'));
     const icons = { live: ICONS.effectLive, loop: ICONS.effectLoop, bounce: ICONS.effectBounce, longexposure: ICONS.effectLong };
-    const grid = el('div', { class: 'effect-grid', role: 'radiogroup' });
+    const grid = el('div', { class: 'effect-grid', role: 'radiogroup', 'aria-label': 'Motion effect' });
     this.effectButtons = EFFECTS.map((fx) => {
       const b = el('button', { type: 'button', class: 'effect', role: 'radio', 'data-effect': fx.id, title: fx.hint },
         el('span', { class: 'effect-icon', html: icons[fx.id] }),
-        el('strong', {}, fx.name),
-        el('small', {}, fx.hint));
+        el('strong', {}, fx.name));
       b.addEventListener('click', () => this.store.set((d) => { d.effect = fx.id; }, 'effect'));
       grid.append(b);
       return b;
     });
-    panel.append(grid);
+    choiceKeys(grid, '.effect', true);
+    this.effectHint = el('p', { class: 'panel-note effect-hint' });
+    panel.append(grid, this.effectHint);
 
-    panel.append(el('div', { class: 'panel-sub' }, 'Speed'));
+    this.speedLabel = el('div', { class: 'panel-sub' }, 'Speed');
+    panel.append(this.speedLabel);
     this.speedSeg = segmented(SPEEDS.map((s) => ({ value: s, label: `${s}×` })), 1,
       (v) => this.store.set((d) => { d.speed = v; }, 'speed'), 'speed');
     panel.append(this.speedSeg.el);
 
-    panel.append(el('div', { class: 'panel-sub' }, 'Key photo'));
-    this.keyThumb = el('canvas', { class: 'key-thumb', width: 240, height: 240 });
-    this.keyTime = el('span', { class: 'key-time' });
-    const setKey = el('button', { type: 'button', class: 'btn ghost small' }, 'Use frame at playhead');
-    setKey.addEventListener('click', () => this.app.setKeyPhoto());
-    const jump = el('button', { type: 'button', class: 'btn text small' }, 'Go to key photo');
-    jump.addEventListener('click', () => this.app.seek(this.edit.keyTime));
-    panel.append(el('div', { class: 'key-card' }, this.keyThumb,
-      el('div', { class: 'key-copy' },
-        el('p', {}, 'The still your Live Photo rests on — and the frame “Photo” export saves.'),
-        this.keyTime, el('div', { class: 'key-actions' }, setKey, jump))));
+    this.createPhoto = el('button', { type: 'button', class: 'btn primary create-photo',
+      onclick: () => this.app.exporter.open() });
+    panel.append(this.createPhoto);
     return panel;
   }
 
@@ -321,7 +344,21 @@ export class Inspector {
       b.setAttribute('aria-checked', String(on));
     });
     this.speedSeg.set(edit.speed);
-    this.keyTime.textContent = `at ${fmtTime(edit.keyTime - edit.trim.in, 2)} into the clip`;
+    const still = edit.effect === 'longexposure';
+    this.coverSection.hidden = this.speedLabel.hidden = this.speedSeg.el.hidden = still;
+    this.effectHint.textContent = EFFECTS.find(fx => fx.id === edit.effect).hint;
+    const duration = edit.trim.out - edit.trim.in;
+    this.clipLength.textContent = still ? '' : `${passInfo(edit).length.toFixed(2)} s output`;
+    this.durationPicks.forEach(button => {
+      const seconds = Number(button.dataset.seconds);
+      button.disabled = seconds > this.app.source.duration + 0.001;
+      button.setAttribute('aria-pressed', String(Math.abs(duration - seconds) < 0.005));
+    });
+    this.keySlider.max = duration;
+    this.keySlider.value = edit.keyTime - edit.trim.in;
+    this.keyTime.textContent = `${(edit.keyTime - edit.trim.in).toFixed(2)} / ${duration.toFixed(2)} s`;
+    this.keySlider.setAttribute('aria-valuetext', this.keyTime.textContent);
+    this.createPhoto.textContent = this.app.exporter.actionLabel;
   }
 
   async refreshKeyThumb() {
@@ -332,10 +369,14 @@ export class Inspector {
     this.keyThumbTime = t;
     this.keyThumbSource = source;
     const drawable = await source.frameAt(t);
-    if (!this.thumbRenderer) return;
+    if (!this.thumbRenderer || this.app.source !== source || this.edit.keyTime !== t) return;
     this.thumbRenderer.setSource(drawable, source.width, source.height);
-    this.thumbRenderer.render(gradeParams(this.edit, this.custom), { crop: { ...this.edit.crop, aspect: '1:1' } });
-    this.keyThumb.getContext('2d').drawImage(this.thumbCanvas, 0, 0, 240, 240);
+    this.thumbRenderer.render(gradeParams(this.edit, this.custom), { crop: this.edit.crop });
+    const ratio = cropGeometry(source.width, source.height, this.edit.crop).aspect;
+    const w = 192 * Math.min(1, ratio), h = 192 * Math.min(1, 1 / ratio);
+    const ctx = this.keyThumb.getContext('2d');
+    ctx.clearRect(0, 0, 192, 192);
+    ctx.drawImage(this.thumbCanvas, (192 - w) / 2, (192 - h) / 2, w, h);
   }
 
   /* ---------------------------------------------------------------- crop */

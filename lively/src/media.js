@@ -3,7 +3,7 @@
    keeps a second, hidden element for frame-accurate seeks (thumbnails, the
    effect frame cache, export). SampleSource paints procedural clips. */
 
-import { SAMPLES, LOOP, renderSampleAudio } from './samples.js?v=studio-20261213';
+import { SAMPLES, LOOP, renderSampleAudio } from './samples.js?v=live-20261213';
 
 function waitEvent(target, type, timeout = 4000) {
   return new Promise((resolve, reject) => {
@@ -236,3 +236,36 @@ export function drawCover(ctx, drawable, width, height) {
 }
 
 export const ACCEPTED_VIDEO = /\.(mp4|m4v|mov|webm|ogv|mkv)$/i;
+
+
+/** JPEG Motion Photos keep a video at the end of the file. Read only the
+ * header for XMP, then verify the container before handing a slice to video.
+ * A re-saved still can retain XMP even if its video has been stripped. */
+export async function openMotionPhoto(file) {
+  const bytes = new Uint8Array(await file.slice(0, 1024 * 1024).arrayBuffer());
+  if (bytes[0] !== 255 || bytes[1] !== 216) return null;
+  const decoder = new TextDecoder();
+  for (let i = 2; i + 4 < bytes.length && bytes[i] === 255;) {
+    const type = bytes[i + 1];
+    const size = bytes[i + 2] * 256 + bytes[i + 3];
+    if (type === 0xda || type === 0xd9 || size < 2) break;
+    const start = i + 4;
+    i += size + 2;
+    if (type !== 0xe1 || i > bytes.length) continue;
+    const xmp = decoder.decode(bytes.subarray(start, i));
+    if (!xmp.startsWith('http://ns.adobe.com/xap/1.0/\0')) continue;
+    const value = (tag, key) => tag?.match(new RegExp(':' + key + '\\s*=\\s*["\\x27](-?\\d+)["\\x27]'))?.[1];
+    const motion = xmp.match(/<[^<>]*:Semantic\s*=\s*["']MotionPhoto["'][^<>]*>/)?.[0];
+    const sizeVideo = Number(value(motion, 'Length') || value(xmp, 'MicroVideoOffset'));
+    if (!Number.isSafeInteger(sizeVideo) || sizeVideo < 16 || sizeVideo >= file.size - i) continue;
+    const data = file.slice(-sizeVideo);
+    if (await data.slice(4, 8).text() !== 'ftyp') continue;
+    const us = Number(value(xmp, 'MotionPhotoPresentationTimestampUs') ?? value(xmp, 'MicroVideoPresentationTimestampUs'));
+    const name = file.name.replace(/(?:\.mp)?\.jpe?g$/i, '');
+    return {
+      video: new File([data], name + '.mp4', { type: 'video/mp4' }),
+      keyTime: Number.isSafeInteger(us) && us >= 0 ? us / 1e6 : null,
+    };
+  }
+  return null;
+}

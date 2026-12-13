@@ -20,43 +20,39 @@ const wrap = (v, size) => ((v % size) + size) % size;
 function paintGolden(ctx, w, h, t) {
   const ph = (t % LOOP) / LOOP;
 
+  const wave = ph * TAU;
   const sky = ctx.createLinearGradient(0, 0, 0, h * 0.62);
-  sky.addColorStop(0, '#5B4B8A');
-  sky.addColorStop(0.38, '#E0719A');
-  sky.addColorStop(0.72, '#FFA56B');
-  sky.addColorStop(1, '#FFD39A');
+  sky.addColorStop(0, '#4b5389');
+  sky.addColorStop(0.38, '#bc7d96');
+  sky.addColorStop(0.72, '#ff9f75');
+  sky.addColorStop(1, '#ffe5a8');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h * 0.62);
 
-  // sun + glow
-  const sx = w * 0.64;
-  const sy = h * 0.47 + Math.sin(ph * TAU) * h * 0.004;
-  const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, w * 0.55);
-  glow.addColorStop(0, 'rgba(255,236,190,0.9)');
-  glow.addColorStop(0.18, 'rgba(255,200,140,0.45)');
-  glow.addColorStop(1, 'rgba(255,160,120,0)');
+  const sx = w * 0.66;
+  const sy = h * 0.465 + Math.sin(wave) * h * 0.003;
+  const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, w * 0.56);
+  glow.addColorStop(0, '#ffe083');
+  glow.addColorStop(0.25, '#ffc277bb');
+  glow.addColorStop(1, '#ffab6a00');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, w, h * 0.62);
-  ctx.fillStyle = '#FFF1D2';
+  ctx.fillStyle = '#fff5cf';
   ctx.beginPath();
-  ctx.arc(sx, sy, w * 0.085, 0, TAU);
+  ctx.arc(sx, sy, w * 0.092, 0, TAU);
   ctx.fill();
 
-  // clouds: flat rounded bands drifting exactly one wrap per loop
-  const cloud = (cx, cy, s, color) => {
-    ctx.fillStyle = color;
-    const r = w * 0.03 * s;
+  // Slivers of high cloud, with a slow displacement that closes the loop.
+  const mist = rng(127);
+  for (let i = 0; i < 32; i++) {
+    const x = (mist() + 0.017 * Math.sin(wave + i)) * w;
+    const y = (0.08 + mist() * 0.43) * h;
+    const width = (0.03 + mist() * 0.22) * w;
+    ctx.fillStyle = `rgba(255,220,195,${0.08 + mist() * 0.25})`;
     ctx.beginPath();
-    ctx.roundRect(cx - r * 4, cy - r * 0.8, r * 8, r * 1.6, r * 0.8);
+    ctx.ellipse(x, y, width, (0.0007 + mist() * 0.003) * h, -0.025, 0, TAU);
     ctx.fill();
-    ctx.beginPath();
-    ctx.roundRect(cx - r * 2, cy - r * 1.8, r * 4.4, r * 1.8, r * 0.9);
-    ctx.fill();
-  };
-  const span = w * 1.5;
-  cloud(wrap(w * 0.1 + ph * span, span) - w * 0.25, h * 0.14, 1.2, 'rgba(255,214,222,0.8)');
-  cloud(wrap(w * 0.9 + ph * span, span) - w * 0.25, h * 0.25, 0.8, 'rgba(255,196,170,0.75)');
-  cloud(wrap(w * 0.5 + ph * span, span) - w * 0.25, h * 0.07, 0.6, 'rgba(236,178,210,0.7)');
+  }
 
   // birds gliding across, wing flap periodic
   ctx.strokeStyle = '#3B2A48';
@@ -73,65 +69,77 @@ function paintGolden(ctx, w, h, t) {
     ctx.stroke();
   };
   const bspan = w * 1.4;
-  bird(wrap(w * 0.05 + ph * bspan, bspan) - w * 0.2, h * 0.3, 1, 0);
-  bird(wrap(w * 0.05 + ph * bspan, bspan) - w * 0.2 + w * 0.11, h * 0.335, 0.72, 0.3);
-  bird(wrap(w * 0.05 + ph * bspan, bspan) - w * 0.2 - w * 0.08, h * 0.35, 0.58, 0.6);
+  bird(wrap(w * 0.04 + ph * bspan, bspan) - w * 0.2, h * 0.32, 1, 0);
+  bird(wrap(w * 0.04 + ph * bspan, bspan) - w * 0.2 + w * 0.11, h * 0.35, 0.72, 0.3);
+  bird(wrap(w * 0.04 + ph * bspan, bspan) - w * 0.2 - w * 0.08, h * 0.35, 0.58, 0.6);
 
-  // hills
-  const hill = (points, color) => {
+  // Layers of haze in a mountain harbour.
+  function ridge(points, color) {
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(0, h * 0.62);
-    for (const [x, y] of points) ctx.lineTo(x * w, y * h);
+    for (const [x,y] of points) ctx.lineTo(x * w, y * h);
     ctx.lineTo(w, h * 0.62);
     ctx.closePath();
     ctx.fill();
-  };
-  hill([[0, 0.5], [0.18, 0.43], [0.36, 0.5], [0.52, 0.45], [0.7, 0.52], [1, 0.47]], '#7E5E9A');
-  hill([[0, 0.56], [0.22, 0.5], [0.44, 0.57], [0.62, 0.53], [0.84, 0.58], [1, 0.55]], '#3D7DFF');
-  hill([[0, 0.6], [0.3, 0.56], [0.55, 0.61], [0.8, 0.57], [1, 0.6]], '#2ECC9B');
+  }
+  ridge([[0,.43],[.09,.46],[.14,.449],[.24,.49],[.38,.457],[.46,.49],[.52,.485],
+    [.59,.51],[.68,.53],[.8,.488],[.85,.49],[.97,.442],[1,.435]], '#c88382');
+  ridge([[0,.45],[.08,.47],[.16,.427],[.171,.434],[.194,.428],[.25,.461],[.285,.47],
+    [.39,.522],[.45,.513],[.58,.542],[.69,.56],[.72,.55],[.83,.537],[1,.469]], '#9c7080');
+  ridge([[0,.405],[.07,.452],[.115,.462],[.17,.504],[.21,.515],[.26,.512],[.38,.56],
+    [.52,.568],[.66,.587],[.77,.562],[.88,.55],[1,.504]], '#745b76');
+  ridge([[0,.503],[.16,.55],[.245,.562],[.28,.578],[.39,.582],[.52,.604],
+    [.65,.61],[.72,.596],[.82,.575],[.87,.568],[.922,.539],[.97,.524],[1,.508]], '#494568');
+  ridge([[0,.565],[.065,.58],[.12,.585],[.23,.612],[.42,.613],[.5,.61],[.55,.619],
+    [.72,.618],[.89,.6],[.94,.581],[1,.56]], '#253353');
 
-  // sea
   const sea = ctx.createLinearGradient(0, h * 0.62, 0, h);
-  sea.addColorStop(0, '#FF9E7A');
-  sea.addColorStop(0.18, '#C86A8E');
-  sea.addColorStop(0.6, '#2B4A7E');
-  sea.addColorStop(1, '#173056');
+  sea.addColorStop(0, '#ffc08b');
+  sea.addColorStop(0.16, '#db8480');
+  sea.addColorStop(0.49, '#625779');
+  sea.addColorStop(1, '#142f50');
   ctx.fillStyle = sea;
-  ctx.fillRect(0, h * 0.62, w, h * 0.38);
+  ctx.fillRect(0, Math.floor(h * 0.62), w, h * 0.38 + 1);
 
-  // sun path shimmer
-  for (let i = 0; i < 14; i += 1) {
-    const y = h * (0.64 + i * 0.024);
-    const width = w * (0.04 + i * 0.012) * (0.7 + 0.3 * Math.sin((ph * 2 + i * 0.37) * TAU));
-    ctx.fillStyle = `rgba(255,236,200,${0.75 - i * 0.045})`;
-    ctx.beginPath();
-    ctx.roundRect(sx - width / 2 + Math.sin((ph + i * 0.13) * TAU) * w * 0.012, y, width, h * 0.006, h * 0.003);
-    ctx.fill();
+  // Foreshortened ripples in the reflection.
+  const ripples = rng(9);
+  for (let i = 0; i < 155; i++) {
+    const d = ripples() ** 1.65;
+    const t = wave * (1 + i % 2) + ripples() * TAU;
+    const x = i < 82 ? sx + w * (ripples() - 0.5) * (0.13 + d * 0.38) : ripples() * w;
+    const y = h * (0.62 + d * 0.38 + Math.sin(t) * d * 0.005);
+    const length = w * (0.012 + ripples() * 0.094) * (0.8 + 0.25 * Math.sin(t));
+    ctx.fillStyle = i < 82 ? `rgba(255,234,177,${(0.63 + Math.cos(t) * 0.35) * (1 - d)})`
+      : (i % 2 ? '#311d4e27' : '#ffcfac47');
+    ctx.fillRect(x - length / 2, y, length, h * (0.0014 + d * 0.002));
   }
 
-  // swell lines
-  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-  ctx.lineWidth = h * 0.004;
-  for (let i = 0; i < 5; i += 1) {
-    const y = h * (0.72 + i * 0.055);
-    const off = wrap(ph * w * (0.5 + i * 0.25) * (i % 2 ? -1 : 1) + i * w * 0.31, w * 1.3) - w * 0.15;
-    ctx.beginPath();
-    ctx.moveTo(off - w * 0.12, y);
-    ctx.lineTo(off + w * 0.12, y);
-    ctx.stroke();
+  // A small sloop rocks with the swell. Its mast and both sails move as
+  // one rigid body, rotating about the waterline.
+  ctx.save();
+  ctx.translate(w * (0.324 + Math.cos(wave) * 0.008), h * (0.739 + Math.sin(2 * wave) * 0.003));
+  ctx.scale(w, w);
+  ctx.rotate(0.036 * Math.sin(wave + 0.4));
+  ctx.fillStyle = '#392f503d';
+  for (let i = 0; i < 9; i++) {
+    const length = 0.12 - i * 0.012;
+    ctx.fillRect(-length / 2 + Math.sin(wave + i) * 0.01, 0.008 + i * 0.009, length, 0.004);
   }
-
-  // sparkles
-  const r = rng(7);
-  for (let i = 0; i < 26; i += 1) {
-    const x = r() * w;
-    const y = h * (0.66 + r() * 0.32);
-    const tw = Math.max(0, Math.sin((ph * (1 + Math.floor(r() * 3)) + r()) * TAU));
-    ctx.fillStyle = `rgba(255,248,230,${tw * 0.9})`;
-    const s = h * 0.004 * (0.5 + tw);
-    ctx.fillRect(x - s, y - s * 0.3, s * 2, s * 0.6);
-  }
+  ctx.fillStyle = '#2c2845';
+  ctx.fillRect(-0.002, -0.182, 0.004, 0.17);
+  ctx.beginPath();
+  ctx.moveTo(-0.09, -0.016); ctx.lineTo(0.09, -0.019);
+  ctx.lineTo(0.059, 0); ctx.lineTo(-0.064, 0); ctx.fill();
+  ctx.fillStyle = '#fff0c7';
+  ctx.beginPath();
+  ctx.moveTo(-0.008, -0.17); ctx.quadraticCurveTo(-0.032, -0.108, -0.081, -0.033);
+  ctx.lineTo(-0.008, -0.025); ctx.fill();
+  ctx.fillStyle = '#ffd298';
+  ctx.beginPath();
+  ctx.moveTo(0.006, -0.144); ctx.quadraticCurveTo(0.023, -0.078, 0.074, -0.033);
+  ctx.lineTo(0.006, -0.026); ctx.fill();
+  ctx.restore();
 }
 
 /* --------------------------------------------------------- neon rain */

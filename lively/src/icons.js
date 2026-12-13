@@ -7,6 +7,8 @@ export const ICONS = {
   looks: svg('<circle cx="10" cy="7.2" r="4.2"/><circle cx="7" cy="12.6" r="4.2"/><circle cx="13" cy="12.6" r="4.2"/>'),
   adjust: svg('<path d="M3 6h14M3 14h14"/><circle cx="13" cy="6" r="2.3" fill="var(--surface)"/><circle cx="7" cy="14" r="2.3" fill="var(--surface)"/>'),
   live: svg('<circle cx="10" cy="10" r="7.2" stroke-dasharray="2.4 2"/><circle cx="10" cy="10" r="4"/><circle cx="10" cy="10" r="1.3" fill="currentColor"/>'),
+  motion: svg('<rect x="2" y="3" width="16" height="14" rx="4"/><path d="m8 7 5 3-5 3z"/>'),
+  photo: svg('<rect x="2" y="3" width="16" height="14" rx="3"/><circle cx="7" cy="8" r="1.4"/><path d="m3 15 4-3 2 1 4-5 5 6"/>'),
   crop: svg('<path d="M5.5 2.5v11a1 1 0 001 1h11"/><path d="M2.5 5.5h11a1 1 0 011 1v11"/>'),
   audio: svg('<path d="M3 8.5v3M6.2 5.5v9M9.4 7.5v5M12.6 3.5v13M15.8 8v4"/>'),
   play: '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M6 3.8v12.4a.8.8 0 001.2.7l10-6.2a.8.8 0 000-1.4l-10-6.2A.8.8 0 006 3.8z" fill="currentColor"/></svg>',
