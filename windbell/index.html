@@ -237,6 +237,10 @@ body.calm .slipbtn,body.calm .slip-t,body.calm #menu h1 .cutch,body.calm #menu .
 .wlabel.rung small{color:var(--qing)}
 .wlabel.gate b{color:var(--zhu);font-size:calc(19*var(--u)*var(--tz));letter-spacing:.24em}
 .wlabel::after{content:"";display:block;width:2px;height:13px;margin:4px auto 0;background:var(--zhu);box-shadow:0 0 0 1px #fff}
+/* [orch] 9 where the hand pushes her: a cut arrowhead beside her, further out the further the push; nothing there while she flies straight */
+#steer{position:absolute;left:0;top:0;width:26px;height:26px;fill:var(--zhu);stroke:#fff;stroke-width:2.6;stroke-linejoin:round;will-change:transform,opacity;filter:drop-shadow(0 2px 1.5px rgba(44,36,66,.35))}
+.mcap{display:inline-block;flex:none;width:29px;height:34px;margin:-3px 1px;vertical-align:middle;filter:drop-shadow(0 1.5px 1px rgba(44,36,66,.22))}
+.mcap svg{display:block;width:100%;height:100%;overflow:visible}.mcap .b{fill:#fff;stroke:var(--jin-2);stroke-width:1.7}.mcap .l{stroke:var(--jin-2);stroke-width:1.3;fill:none}.mcap .on{fill:var(--zhu)}.mcap .go{fill:none;stroke:var(--zhu);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #bossarrow{position:absolute;left:0;top:0;width:34px;height:34px;fill:var(--zhu);stroke:#fff;stroke-width:2.6;stroke-linejoin:round;will-change:transform;filter:drop-shadow(0 2px 2px rgba(44,36,66,.4))}
 /* region title: letters cut from coloured paper, one under the other, dropped in and hinged away */
 #regioncard{position:absolute;left:clamp(340px,29vw,420px);top:max(64px,12vh);display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;pointer-events:none}
@@ -1057,6 +1061,7 @@ html[lang=en] #select .ptitle{font-size:calc(var(--t-l)*.88)}html[lang=en] #sele
 .qs-dots{display:flex;gap:6px;margin-top:4px;height:7px}.qs-dots i{width:7px;height:7px;border-radius:50% 42% 52% 46%;background:var(--hair-c2)}.qs-dots i.past{background:#efb8a6}.qs-dots i.on{background:var(--zhu)}
 .qs-next{position:absolute;right:-5px;bottom:-5px;width:44px;height:44px;background:linear-gradient(135deg,transparent 0 50%,rgba(44,36,66,.16) 50% 54%,transparent 54%),linear-gradient(135deg,#f3dcb4 0 50%,transparent 50%) 100% 100%/34px 34px no-repeat;border-radius:0}
 .qs-next::after{content:"";position:absolute;right:0;bottom:0;border:17px solid transparent;border-right-color:#a9d3dd;border-bottom-color:#a9d3dd;opacity:.0}
+.qs .qs-key.bare{background:none;border:0;box-shadow:none;padding:0}.qs .qs-key.bare .mcap{width:23px;height:27px}
 .qs .qs-key{position:absolute;right:38px;bottom:8px;margin:0;min-width:24px;height:23px;font-size:13px;opacity:.85}
 .qs:not(.last) .qs-next{animation:qscorner 1.6s ease-in-out infinite alternate}@keyframes qscorner{from{transform:none}to{transform:translate(-2px,-2px)}}
 /* the act's sheet: the places stand up on it, one after another */
@@ -1243,6 +1248,7 @@ body.touch #touch .combat button{transition:opacity .3s}@media (max-width:650px)
  <div id="moonwin"><canvas id="map" width="150" height="150" data-t-aria="map.aria"></canvas><div id="bellcounter" class="num"></div></div>
  <div id="bossbar" hidden><div class="mv-seals"><span class="grades"></span></div><svg class="mv-arc track" viewBox="0 0 240 40" role="progressbar" data-t-aria="hud.boss.aria" aria-valuemin="0" aria-valuemax="100"><path class="arc-bg" d="M8 34 Q120 -6 232 34"/><path id="bosshealth" class="arc-fill" d="M8 34 Q120 -6 232 34" pathLength="100"/></svg><div class="bossname"><span id="bossname"></span><span id="spell"></span><span id="spellcount"></span></div></div>
  <div id="labels"></div>
+ <svg id="steer" hidden viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.500 L21 12 L3 18.500 L7.500 12 Z"/></svg>
  <svg id="bossarrow" hidden viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 L21 4 L16 12 L21 20 Z"/></svg>
  <div id="regioncard" aria-live="polite"></div>
  <div id="notice" aria-live="polite"></div>
@@ -1296,6 +1302,7 @@ body.touch #touch .combat button{transition:opacity .3s}@media (max-width:650px)
    <label class="row"><span data-t="settings.quality"></span><select id="set-quality"><option value="low" data-t="settings.q.low"></option><option value="med" data-t="settings.q.med"></option><option value="high" data-t="settings.q.high"></option><option value="ultra" data-t="settings.q.ultra"></option></select></label>
    <label class="row"><span data-t="settings.timeLock"></span><select id="set-time"><option value="" data-t="settings.time.auto"></option><option value="night" data-t="select.sky.night"></option><option value="day" data-t="select.sky.day"></option><option value="dawn" data-t="select.sky.dawn"></option><option value="dusk" data-t="select.sky.dusk"></option></select></label>
    <label class="row"><span data-t="settings.near"></span><select id="set-near"><option value="" data-t="settings.near.near"></option><option value="mid" data-t="settings.near.mid"></option><option value="far" data-t="settings.near.far"></option></select></label><!-- [orch] -->
+   <label class="row"><span data-t="settings.blur"></span><select id="set-blur"><option value="1" data-t="settings.blur.1"></option><option value="0.5" data-t="settings.blur.05"></option><option value="0" data-t="settings.blur.0"></option></select></label>
    <label class="row"><span data-t="settings.shake"></span><input type="checkbox" class="wcheck" id="set-shake"></label>
    <label class="row"><span data-t="settings.flash"></span><input type="checkbox" class="wcheck" id="set-flash"></label>
    <label class="row"><span data-t="settings.calm"></span><input type="checkbox" class="wcheck" id="set-calm"></label>
@@ -1311,9 +1318,9 @@ body.touch #touch .combat button{transition:opacity .3s}@media (max-width:650px)
    <label class="row"><span data-t="settings.latency"></span><span class="latency"><input type="number" class="num" id="set-latency" min="-400" max="400" step="5"><button type="button" class="wbtn" id="set-calibrate" data-t="settings.calibrate"></button></span></label>
   </div>
   <div class="setrows" data-part="ctl" role="tabpanel" hidden>
+   <label class="row"><span data-t="settings.mouse"></span><select id="set-mouse"><option value="stick" data-t="settings.mouse.stick"></option><option value="look" data-t="settings.mouse.look"></option><option value="drag" data-t="settings.mouse.drag"></option></select></label>
    <label class="row"><span data-t="settings.sens"></span><input type="range" class="wslider" id="set-sens" min="0.3" max="2.5" step="0.05"></label>
    <label class="row"><span data-t="settings.invertY"></span><input type="checkbox" class="wcheck" id="set-invert"></label>
-   <label class="row"><span data-t="settings.pointerLock"></span><input type="checkbox" class="wcheck" id="set-lock"></label>
    <div class="row"><span data-t="settings.journey"></span><span class="latency"><button type="button" class="wbtn" id="set-export" data-t="settings.export"></button><button type="button" class="wbtn" id="set-import" data-t="settings.import"></button><input type="file" id="set-importfile" accept=".json,application/json" hidden></span></div><!-- [ui2] -->
    <div class="ctlsheet" id="ctlsheet"></div>
   </div>
@@ -1343,6 +1350,7 @@ const files = {
     'src/game/text-door.js', // [door] ranks, tiers, the review, the day's song: both languages
     'src/game/text-score.js', // [score] the keepers' requests, 弦月's call and answer, wind paths: both languages
     'src/game/text-touch.js', // [touch] both languages
+    'src/game/text-mouse.js', // [orch] 9 the mouse, the streaks at speed, both languages
     // [ui2] English lines (settings → language)
     'src/world/core.js',
     'src/world/fold.js', // [paper] the ground as a folded sheet (crease lattice)
@@ -2217,7 +2225,6 @@ const zh = {
   'settings.sound': '音效',
   'settings.sens': '视角灵敏度',
   'settings.invertY': '视角上下反转',
-  'settings.pointerLock': '锁定鼠标指针（Esc 释放）',
   'settings.done': '完成',
   'hud.aria': '飞行状态',
   'hud.traveller': '旅人',
@@ -2447,7 +2454,7 @@ const zh = {
   'hud.alt.u': '米', 'hud.speed.u': '米/秒', 'toast.place': '初到', 'toast.weave': '两铃之间织起了一道风', 'toast.kun': '鲲背上的风托住了你', // [ui]
   'settings.part.look': '画面', 'settings.part.sound': '声音', 'settings.part.ctl': '操作', // [ui]
   'settings.calm': '减少动态', 'settings.text': '文字大小', 'settings.text.std': '标准', 'settings.text.big': '大', // [ui]
-  'settings.sheet': '#键盘|W A S D=飞行|空格 C=升 · 降|↑ ↓ ← →=转向|Z L=射击 · 踩拍|J K=对决里也是踩拍|鼠标右键=踩拍|Shift=凝神|X=闪避|E=摇铃|M J=地图 · 行记|P=拍照|Esc=暂停 · 退回|#手柄|左摇杆=飞行|右摇杆=转向|A B=升 · 降|RT=射击|LT=凝神|X Y=闪避 · 摇铃|Start=暂停|Back=地图|#触屏|左下圆=摇杆|射 闪=射击 · 闪避|慢=凝神|升 降=升降|铃=摇铃|拖动画面=转向', // [ui]
+  'settings.sheet': '#鼠标|mV=左右转弯，上下升降|mL=往前飞 · 停|mL=对决里踩拍，按住射击|mR=按住凝神，和人说话|mW=闪避|mM=摇铃|#键盘|W A S D=飞行|W W=连按两下，一直飞|空格 C=升 · 降|↑ ↓ ← →=转向|Z L=射击 · 踩拍|J K=对决里也是踩拍|Shift=凝神|X=闪避|E=摇铃|Q K=换折纸 · 折谱|M J=地图 · 行记|P=拍照|Esc=暂停 · 退回|#手柄|左摇杆=飞行|右摇杆=转向|A B=升 · 降|RT=射击|LT=凝神|X Y=闪避 · 摇铃|Start=暂停|Back=地图|#触屏|左下圆=摇杆|射 闪=射击 · 闪避|慢=凝神|升 降=升降|铃=摇铃|拖动画面=转向', // [ui]
   'pause.eyebrow': '卷', 'photo.title': '拍照', 'photo.hour': '时辰', 'photo.fov': '视野', 'photo.dist': '远近', 'photo.hide': '隐去旅人', 'photo.roll': '倾侧', 'photo.focus': '景深', 'photo.frame': '画框', 'photo.frame.none': '无', 'photo.frame.gold': '白边', // [ui]
   'photo.save': '存图', 'photo.saved': '已存：{0}', 'photo.back': '回去', 'photo.keys': '拖动 环绕 · 滚轮 远近 · 右键拖 视野 · Q E 倾侧 · H 隐去 · Esc 回去', // [ui]
   'teach.move': '飞行', 'teach.climb': '升降', 'teach.look': '转向', 'teach.ride': '一直向前 — 乘风', 'teach.skim': '贴着没响过的铃飞过去', 'teach.loop': '乘着风，绕花丛飞一圈', 'teach.focus': '凝神 — 慢下来，听它说', // [ui]
@@ -2514,7 +2521,7 @@ const zh = {
   'teach.aim': '按住凝神 — 慢下来，对准对手', 'teach.dash': '闪 — 一下子穿过去', // [ui2]
   'journal.verbs': '四个动作', 'journal.verb.skim': '掠', 'journal.verb.loop': '环', 'journal.verb.focus': '凝', 'journal.verb.strike': '拍', // [ui2]
   'journal.verb.skim.how': '乘风时从它身边高速擦过：敲响风铃，对决里是掠击。', 'journal.verb.loop.how': '乘风绕一圈，让尾流首尾相接：圈住的轻弹都归你。', // [ui2]
-  'journal.verb.focus.how': '按住凝神：慢下来，镜头对准眼前的人、风笺或对手。', 'journal.verb.strike.how': '踩着拍子按射击：荡开一圈音波，把轻弹拍回去。', // [ui2]
+  'journal.verb.focus.how': '按住凝神：慢下来，镜头对准眼前的人、风笺或对手。', 'journal.verb.strike.how': '对决里踩着拍子按射击：荡开一圈音波，把轻弹拍回去。', // [ui2]
   // [ui2] round 7b: the stage door's second half, the piece's picture, the list at sixty pieces
   'select.search': '找一首…', 'select.sort': '排序', 'select.sort.order': '次序', 'select.sort.name': '曲名', 'select.sort.len': '长短', 'select.sort.tempo': '快慢', 'select.sort.last': '最近', // [ui2]
   'select.bring': '带一首自己的曲子', 'select.step.bring': '二 · 带一首来', 'select.drop.line': '把你的曲子放在这里，它就成了一局。', // [ui2]
@@ -2695,7 +2702,7 @@ const en = {
   'result.win.title': 'Past the third watch', 'result.win.body': '{0} s, {1} grazes, bells {2} / {3}, three tunes: {4}. The Moon Gate is quiet; fly on.',
   'result.retry': 'Start from the gate', 'result.resume': 'Continue', 'result.back': 'Back to title',
   'settings.title': 'Settings', 'settings.quality': 'Quality', 'settings.q.low': 'Low', 'settings.q.med': 'Medium', 'settings.q.high': 'High', 'settings.q.ultra': 'Ultra',
-  'settings.sound': 'Sound', 'settings.sens': 'Look sensitivity', 'settings.invertY': 'Invert look up/down', 'settings.pointerLock': 'Lock the mouse pointer (Esc frees it)', 'settings.done': 'Done',
+  'settings.sound': 'Sound', 'settings.sens': 'Look sensitivity', 'settings.invertY': 'Invert look up/down', 'settings.done': 'Done',
   'hud.aria': 'Flight', 'hud.traveller': 'Traveller', 'hud.hp': 'Strength {0} / {1}', 'hud.charge': 'Echo', 'hud.graze': 'Graze', 'hud.alt': 'Height', 'hud.speed': 'Speed', 'hud.wind': 'Riding the wind',
   'hud.bells': 'Bells {0} / {1}', 'hud.boss.aria': 'The keeper’s strength', 'hud.obj.explore': 'Hear a bell, fly to it · the Moon Gate is north',
   'hud.obj.fight': 'Hold Shift to lock on, Z to fire · fly straight to ride the wind, break light shots, skim past the keeper',
@@ -2772,7 +2779,7 @@ const en = {
   'life.kun.ride': 'Fly close along the kun\'s back: its breath carries you.',
   'menu.journal': 'Journal', 'hud.alt.u': 'm', 'hud.speed.u': 'm/s', 'toast.place': 'First visit', 'toast.weave': 'A wind is woven between two bells', 'toast.kun': 'The wind off the kun\'s back holds you',
   'settings.part.look': 'Picture', 'settings.part.sound': 'Sound', 'settings.part.ctl': 'Controls', 'settings.calm': 'Reduce motion', 'settings.text': 'Text size', 'settings.text.std': 'Standard', 'settings.text.big': 'Large',
-  'settings.sheet': '#Keyboard|W A S D=Fly|Space C=Up · down|↑ ↓ ← →=Turn|Z L=Fire · beat|J K=Beat too, in a duel|Right-click=Beat|Shift=Focus|X=Dash|E=Ring|M J=Map · journal|P=Photo|Esc=Pause · back|#Gamepad|Left stick=Fly|Right stick=Turn|A B=Up · down|RT=Fire|LT=Focus|X Y=Dash · ring|Start=Pause|Back=Map|#Touch|Left circle=Stick|射 闪=Fire · dash|慢=Focus|升 降=Up · down|铃=Ring|Drag the view=Turn',
+  'settings.sheet': '#Mouse|mV=Turn · climb · dive|mL=Fly ahead · stop|mL=In a duel: beat, fire|mR=Focus; talk to people|mW=Dash|mM=Ring|#Keyboard|W A S D=Fly|W W=Twice: keep flying|Space C=Up · down|↑ ↓ ← →=Turn|Z L=Fire · beat|J K=Beat too, in a duel|Shift=Focus|X=Dash|E=Ring|Q K=Next fold · folds|M J=Map · journal|P=Photo|Esc=Pause · back|#Gamepad|Left stick=Fly|Right stick=Turn|A B=Up · down|RT=Fire|LT=Focus|X Y=Dash · ring|Start=Pause|Back=Map|#Touch|Left circle=Stick|射 闪=Fire · dash|慢=Focus|升 降=Up · down|铃=Ring|Drag the view=Turn',
   'pause.eyebrow': 'Scroll', 'photo.title': 'Photo', 'photo.hour': 'Hour', 'photo.fov': 'Field', 'photo.dist': 'Distance', 'photo.hide': 'Hide the traveller', 'photo.roll': 'Tilt', 'photo.focus': 'Blur', 'photo.frame': 'Frame', 'photo.frame.none': 'None', 'photo.frame.gold': 'White card',
   'photo.save': 'Keep picture', 'photo.saved': 'Kept: {0}', 'photo.back': 'Back', 'photo.keys': 'Drag to orbit · wheel for distance · right-drag for field · Q E tilt · H hides · Esc back',
   'teach.move': 'Fly', 'teach.climb': 'Up and down', 'teach.look': 'Turn', 'teach.ride': 'Keep going straight: ride the wind', 'teach.skim': 'Fly close past a silent bell', 'teach.loop': 'Ride the wind once round the flowers',
@@ -2842,7 +2849,7 @@ const en = {
   'teach.aim': 'Hold focus: slow down and aim at the keeper', 'teach.dash': 'Dash: slip straight through',
   'journal.verbs': 'Four movements', 'journal.verb.skim.how': 'On the wind, pass close and fast: it rings bells, and in a duel it strikes.',
   'journal.verb.loop.how': 'On the wind, circle until your trail meets itself: the light shots inside are yours.',
-  'journal.verb.focus.how': 'Hold focus: slow down, and the view turns to the person, the note or the keeper.', 'journal.verb.strike.how': 'Fire on the beat: a ring of sound bats light shots back.',
+  'journal.verb.focus.how': 'Hold focus: slow down, and the view turns to the person, the note or the keeper.', 'journal.verb.strike.how': 'In a duel, fire on the beat: a ring of sound bats light shots back.',
   'select.search': 'Find a piece…', 'select.sort': 'Sort', 'select.sort.order': 'Order', 'select.sort.name': 'Name', 'select.sort.len': 'Length', 'select.sort.tempo': 'Tempo', 'select.sort.last': 'Recent',
   'select.bring': 'Bring your own music', 'select.step.bring': 'II · Bring a piece', 'select.drop.line': 'Put your music here and it becomes a round.',
   'select.wait': 'Waiting for the one before.', 'select.cancel': 'Cancel', 'select.fold': 'Fold away', 'select.stage.decode': 'Decode', 'select.stage.analyse': 'Beat', 'select.stage.store': 'Shelve',
@@ -3439,7 +3446,7 @@ const L = {
   'touch.first.street': ['一整排灯都应了你一声。', 'The whole row of lamps answered you.'],
   'touch.first.rest': ['坐下歇一会儿。你坐着的时候，天走得快。', 'You sit down for a while. The day runs faster while you sit.'],
   // the eleven seats, one a region: one plain sentence about what is seen from there
-  'touch.first.seat': ['这里有一个坐垫。按住 {0} 就能坐下。', 'There is a cushion here. Hold {0} to sit.'], 'touch.key.down': ['降', '降'], /* the button keeps its sign on the English page too */
+  'touch.first.seat': ['这里有一个坐垫。按住 {0} 就能坐下。', 'There is a cushion here. Hold {0} to sit.'], 'touch.key.down': ['降', '降'], 'touch.key.c': ['键盘上的 C', 'C on the keyboard'], /* the button keeps its sign on the English page too */
   'journal.seats': ['坐过的地方', 'Places you have sat'], 'journal.seats.blank': ['还没有坐过', 'Not yet'], 'journal.seats.left': ['还有{0}把红伞没有坐过。远远看见一把红伞，伞下就有坐垫。', '{0} red parasols still to find. Wherever one stands, there is a cushion under it.'],
   'touch.seat.home': ['两棵柳树，正好把池子框在中间。', 'Two willows frame the pond between them.'],
   'touch.seat.pillars': ['石柱一根挨着一根，风从中间穿过去。', 'The pillars stand close together, and the wind goes between them.'],
@@ -3487,6 +3494,35 @@ const E = WB.textEn, put = (s, after, add) => (typeof s === 'string' && s.indexO
 zh[K] = put(put(put(WB.text.table[K], '空格 C=升 · 降', 'C=按住坐下'), 'A B=升 · 降', 'B=按住坐下'), '升 降=升降', '降=按住坐下');
 if (E) en[K] = put(put(put(E[K], 'Space C=Up · down', 'C=Hold to sit'), 'A B=Up · down', 'B=Hold to sit'), '升 降=Up · down', '降=Hold to sit');
 WB.text.add(zh); if (E) Object.assign(E, en);
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>/* src/game/text-mouse.js */
+/* WB.text — the words of the mouse and of the streaks at speed, both languages side by side. `.m` = the line said to a hand on the mouse
+   (WB.teach takes `<key>.m` before `<key>` when WB.input.device() is 'mouse'). */
+(function (root) {
+'use strict';
+const WB = root.WB = root.WB || {};
+const L = {
+  'settings.mouse': ['鼠标', 'Mouse'],
+  'settings.mouse.stick': ['往哪推，往哪飞', 'Push to steer'],
+  'settings.mouse.look': ['挪多少，转多少', 'Turn as far as you move'],
+  'settings.mouse.drag': ['左键拖着转，右键踩拍', 'Left drag turns, right is the beat'],
+  'settings.sheet.drag': ['#鼠标|mL=按住拖动，转向|mR=踩拍，按住射击', '#Mouse|mL=Hold and drag: turn|mR=The beat; hold to fire'], // in place of the mouse part of settings.sheet
+  'settings.blur': ['动态模糊', 'Motion blur'],
+  'settings.blur.1': ['标准', 'Standard'], 'settings.blur.05': ['弱', 'Light'], 'settings.blur.0': ['关', 'Off'],
+  'mouse.L': ['鼠标左键', 'Left mouse button'], 'mouse.R': ['鼠标右键', 'Right mouse button'], 'mouse.M': ['按下滚轮', 'Press the wheel'],
+  'mouse.W': ['拨一下滚轮', 'Flick the wheel'], 'mouse.V': ['移动鼠标', 'Move the mouse'],
+  'teach.move.m': ['点一下往前飞，再点一下停', 'Click to fly ahead, click again to stop'],
+  'teach.climb.m': ['飞起来以后，往上推就升，往下推就降', 'In flight, push it up to climb, down to dive'],
+  'teach.look.m': ['往左右推就转弯，推得远，转得多', 'Push left or right to turn; push farther to turn more'],
+  'teach.loop.m': ['乘着风，往一边接着推，绕花丛飞一圈', 'On the wind, keep pushing to one side: once round the flowers'],
+  'teach.ring.m': ['往一边接着推，绕一圈，把轻弹圈起来', 'Keep pushing to one side: a circle gathers the light shots'],
+  'teach.ride.m': ['别停，一直往前飞，就能乘上风', 'Don’t stop: keep flying ahead and you ride the wind'],
+  'teach.aim.m': ['按住凝神 — 慢下来，鼠标怎么挪，人就怎么挪', 'Hold focus: you slow down, and the mouse moves you'],
+};
+const zh = {}, en = {}; for (const k in L) { zh[k] = L[k][0]; en[k] = L[k][1]; }
+WB.text.add(zh); if (WB.textEn) Object.assign(WB.textEn, en);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -16994,7 +17030,7 @@ function init(s) {
 const busy = (s) => s.phase !== 'explore' || !!s.p.lane || !!s.course || !!s.courseRun || !!s.talk || !!(s.duel && s.duel.enc && s.duel.enc.on);
 const say = (s, id, time, x) => { const A = s.touch.told; if (A.has(id)) return false; A.add(id); tell(s, T(id, x), time || 4); return true; };
 /** What "down" is called on the device she plays with (words only, no rule reads it). */
-const downKey = () => { const d = WB.input && WB.input.device ? WB.input.device() : 'key'; return d === 'pad' ? 'B' : d === 'touch' ? T('touch.key.down') : 'C'; };
+const downKey = () => { const d = WB.input && WB.input.device ? WB.input.device() : 'key'; return d === 'pad' ? 'B' : d === 'touch' ? T('touch.key.down') : d === 'mouse' ? T('touch.key.c') : 'C'; };
 const answer = (s, ev) => { s.touch.answers++; emit(s, ev); };
 
 // ------------------------------------------------------------------ a) lamps
@@ -24081,11 +24117,11 @@ const K = {
 
 // ------------------------------------------------------------------ public state
 const cam = { fov: 0, rush: 0, low: 0, hold: 0, cine: 0, tremble: 0, kx: 0, ky: 0, kz: 0, roll: 0, zoom: 0, shake: 1, breath: 0 };
-const post = { on: 0, rush: 0, cx: 0.5, cy: 0.5, lx: 0.5, ly: 0.5, punch: 0, chroma: 0, lines: 0, desat: 0, vig: 0, ring: 0, ringA: 0, breath: 0, gold: 0 };
+const post = { on: 0, rush: 0, flown: 0, her: 0.1, cx: 0.5, cy: 0.5, lx: 0.5, ly: 0.5, punch: 0, chroma: 0, lines: 0, desat: 0, vig: 0, ring: 0, ringA: 0, breath: 0, gold: 0 };
 const F = {
   K, cam, post, rush: 0, dash: 0, pop: 0, hold: 0, harmony: 0, frame: -1,
   wave: null, streak: 0, swing: 0, swingK: '',                                    // 7b: 对消 wave · streak layers 0..4 · strike swing
-  settings: { shake: 1, flash: 1, reduced: false, calm: false },
+  settings: { shake: 1, flash: 1, blur: 1, reduced: false, calm: false },
   stats: { streaks: 0, ghosts: 0, draws: 0, ms: 0 },
   tick, figure, fire, rumble: null,
   debug: { noPost: false, noDraw: false, noChroma: false, still: false },        // A/B switches for tools
@@ -24103,6 +24139,7 @@ function readSettings(dt) {
   const num = (v) => (v === false ? 0 : v === true || v === undefined || v === null ? 1 : clamp(Number(v) || 0, 0, 1));
   F.settings.shake = s ? num(s.shake) : 1;
   F.settings.flash = s ? num(s.flash) : 1;
+  F.settings.blur = s ? num(s.blur) : 1; // [orch] 9 0 off · 0.5 light · 1
   F.settings.calm = !!(s && s.calm);
   try { if (!mq && root.matchMedia) mq = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { mq = null; }
   F.settings.reduced = !!(mq && mq.matches);
@@ -24257,7 +24294,8 @@ function tick(frame) {
   const low = !frame.q || frame.q.index === 0;
   const fl = st.flash * reduce;
   post.on = low || F.debug.noPost ? 0 : 1;
-  post.rush = low ? 0 : clamp(F.rush * 0.9 + F.dash * 0.5, 0, 1) * (st.reduced ? 0.5 : 1);
+  // [orch] 9 how much of the streaks (in a duel half: the shots are to be read), how far she flies while the shutter is open (1/125 s), how tall she stands on the picture
+  post.rush = low ? 0 : clamp(F.rush * 0.9 + F.dash * 0.35, 0, 1) * st.blur * (st.reduced ? 0.5 : 1) * (s && s.phase === 'fight' ? 0.5 : 1); post.flown = Math.min(speed, 70) * 0.008;
   post.chroma = low || F.debug.noChroma ? 0 : clamp(Math.max(0, F.rush - 0.85) * 0.8 + F.dash * 0.5 + chromaV, 0, 1) * fl;
   post.lines = 0;                                                                          // the rays of a hit are cut from card now: focusCuts()
   post.desat = low ? 0 : desatV * Math.max(0.5, fl);
@@ -24270,7 +24308,7 @@ function tick(frame) {
   if (p && vp && speed > 2) {
     if (toScreen(vp, p.vel.x, p.vel.y, p.vel.z, 0, scr)) { post.cx += (clamp(scr.x, 0.1, 0.9) - post.cx) * Math.min(1, dt * 8); post.cy += (clamp(scr.y, 0.1, 0.9) - post.cy) * Math.min(1, dt * 8); }
   } else { post.cx += (0.5 - post.cx) * Math.min(1, dt * 4); post.cy += (0.5 - post.cy) * Math.min(1, dt * 4); }
-  if (p && vp && toScreen(vp, p.pos.x, p.pos.y, p.pos.z, 1, scr)) { post.lx = clamp(scr.x, -0.2, 1.2); post.ly = clamp(scr.y, -0.2, 1.2); }
+  if (p && vp && toScreen(vp, p.pos.x, p.pos.y, p.pos.z, 1, scr)) { post.lx = clamp(scr.x, -0.2, 1.2); post.ly = clamp(scr.y, -0.2, 1.2); const E = V.camera.eye, q = Math.hypot(p.pos.x - E[0], p.pos.y - E[1], p.pos.z - E[2]); post.her = clamp(0.8 / Math.max(1, q) / Math.tan((V.camera.fov || 1) / 2), 0.05, 0.4); }
   post.punch = Math.max(linesV, chromaV);
   F.post = post;
 }
@@ -24590,11 +24628,16 @@ uniform vec3 uLift;
 uniform vec4 uGrade;      // x saturation, y contrast, z vignette, w 1 = write luma to alpha for FXAA (no dither)
 uniform float uPivot;     // contrast pivot (display-linear): low at night, higher by day
 uniform float uToe;       // [light] × the contrast below the pivot (1.15 by day … 1.45 at night)
-// [feel] the lens (WB.feel.post): radial blur ∝ rush (7 taps, 14 from high on, outer third), chromatic fringe (2 taps), impact lines,
-// bell ring ripple, hit desaturation + vignette pulse, harmony breath. One step; all zero → one texture read as before.
+// [feel] the lens (WB.feel.post): streaks at speed, chromatic fringe (2 taps), impact lines, bell ring ripple, hit desaturation + vignette pulse,
+// harmony breath. One step; all zero → one texture read as before.
+// [orch] 9 the streaks are what an open shutter sees, not a zoom of the whole picture: a point z metres away runs past by (metres flown while the shutter
+// stands open) / z of its way from the vanishing point. So the sky, the isles far off and the shots before them stay sharp, only what rushes by close at the
+// rim is drawn out, never further than uFeelD.w of the picture; round her nothing is drawn out at all.
 uniform vec4 uFeelA;      // x blur, y chroma, z lines, w desat
 uniform vec4 uFeelB;      // xy blur centre (uv), zw lines / ring centre (uv)
 uniform vec4 uFeelC;      // x ring radius (height units), y ring strength, z vignette pulse, w breath
+uniform vec4 uFeelD;      // x metres flown while the shutter is open, y her half height on the picture (height units), z unused, w longest streak (height units)
+float feelNear(vec2 uv) { return wbLinearDepth(texelFetch(uSceneDepth, ivec2(clamp(uv * uScreen.xy, vec2(0.0), uScreen.xy - 1.0)), 0).r); }
 vec3 feelHdr(vec2 uv) {
   float asp = uScreen.x * uScreen.w;
   if (uFeelC.y > 0.001) {                                   // bell: a slow wide ripple refracting the lens
@@ -24604,21 +24647,28 @@ vec3 feelHdr(vec2 uv) {
   vec3 c = texture(uHdr, uv).rgb;
   if (uFeelA.x + uFeelA.y < 0.002) return c;
   vec2 d = uv - uFeelB.xy;
-  float edge = smoothstep(0.22, 0.72, length(d * vec2(asp, 1.0)));   // strongest in the outer third, none in the centre
-  float k = uFeelA.x * edge * 0.055;
-  float ch = uFeelA.y * edge;
-  if (k > 0.0004) {                                         // blur taps toward the centre; the fringe rides the same taps
+  float dl = length(d * vec2(asp, 1.0)), edge = smoothstep(0.26, 0.80, dl);   // strongest in the outer third, none in the centre
+  float ch = uFeelA.y * edge, k = 0.0;
+  if (uFeelA.x * edge > 0.01) {
+    vec2 o = d * 0.012; float z = min(feelNear(uv), min(feelNear(uv - o), feelNear(uv + o)));   // (the nearest of three: a trunk's streak runs out over what is behind it)
+    float her = smoothstep(1.0, 1.9, length((uv - uFeelB.zw) * vec2(asp * 1.25, 1.0)) / uFeelD.y);
+    k = min(uFeelD.x / max(z, 1.5), uFeelD.w / max(dl, 0.05)) * uFeelA.x * edge * her;
+  }
+  float px = k * dl * uScreen.y;                            // how long the streak is, in pixels
+  if (px > 0.75) {                                          // blur taps toward the centre; the fringe rides the same taps
     float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     vec3 acc = c, ws = vec3(1.0);
-    int taps = uWorld.w > 1.5 ? 14 : 7;                      // [orch] 8t: six taps over 38 px showed their dots
+    int taps = int(clamp(ceil(px * 0.75), 3.0, uWorld.w > 1.5 ? 14.0 : 9.0));   // a tap every pixel and a half: between two of them the filter fills in, and nothing shows
+    jit = 0.5 + (jit - 0.5) * clamp(px / float(taps) - 1.5, 0.0, 1.0);          // (only where they stand further apart are they scattered)
     for (int i = 1; i <= 14; i++) {
       if (i > taps) break;
-      float s = (float(i) - 0.5 + jit) / float(taps);
+      float s = (float(i) - 1.0 + jit) / float(taps);
       vec3 w = vec3(max(0.0, 1.0 + ch * 3.0 * (s - 0.5)), 1.0, max(0.0, 1.0 - ch * 3.0 * (s - 0.5)));
       acc += texture(uHdr, uv - d * k * s).rgb * w; ws += w;
     }
     c = acc / ws;
-  } else if (ch > 0.001) { vec2 o = d * ch * 0.008; c.r = texture(uHdr, uv + o).r; c.b = texture(uHdr, uv - o).b; }
+  } else if (ch > 0.001) { vec2 o = d * ch * 0.008 * (1.0 - clamp(uFeelD.x * 4.0, 0.0, 1.0));   // (a blow while she hovers; at speed what is far stays clean)
+    c.r = texture(uHdr, uv + o).r; c.b = texture(uHdr, uv - o).b; }
   return c;
 }
 out vec4 oColor;
@@ -24706,16 +24756,17 @@ void main() {
 const ST_POST = { blend: 'off', depthTest: false, depthWrite: false, cull: 'none', offset: null }, ST_ADD = { blend: 'add' }, ST_OFF = { blend: 'off' };
 const ST_ALPHA = { blend: 'alpha' };
 // [feel] WB.feel.post → composite uniforms (zero on low and when WB.feel is absent)
-const feelA = new Float32Array(4), feelB = new Float32Array([0.5, 0.5, 0.5, 0.5]), feelC = new Float32Array(4);
+const feelA = new Float32Array(4), feelB = new Float32Array([0.5, 0.5, 0.5, 0.5]), feelC = new Float32Array(4), feelD = new Float32Array([0, 0.1, 0, 0.02]);
 function feelUniforms(p, q) {
   const f = WB.feel && WB.feel.post;
   if (!f || !f.on || q.index === 0) { feelA.fill(0); feelC.fill(0); }
   else {
     feelA[0] = f.rush; feelA[1] = f.chroma; feelA[2] = f.lines; feelA[3] = f.desat;
     feelB[0] = f.cx; feelB[1] = f.cy; feelB[2] = f.lx; feelB[3] = f.ly;
+    feelD[0] = f.flown; feelD[1] = f.her;
     feelC[0] = 0.05 + 1.1 * f.ring; feelC[1] = f.ringA; feelC[2] = f.vig; feelC[3] = f.breath;
   }
-  p.set('uFeelA', feelA); p.set('uFeelB', feelB); p.set('uFeelC', feelC);
+  p.set('uFeelA', feelA); p.set('uFeelB', feelB); p.set('uFeelC', feelC); p.set('uFeelD', feelD);
 }
 function create(g, V) {
   const gl = g.gl, VS = WB.glsl.fullscreenVS;
@@ -43112,24 +43163,27 @@ WB.touch3d = { demo, lampUniforms, clapUniforms, lampU, get lampN() { return lam
 
 </script>
 <script>/* src/game/input.js */
-/* WB.input — keyboard, mouse (drag or pointer lock), touch (virtual stick + buttons + drag-to-look) and
-   standard-mapping gamepads → the CONTRACT §sim input object. Browser only.
-   WB.input.init({stage, canvases:[...], stick, buttons, playing(), escape(), retry(), map(), use(action)})
+/* WB.input — keyboard, mouse, touch (virtual stick + buttons + drag-to-look) and standard-mapping gamepads → the CONTRACT §sim
+   input object. Browser only. The mouse alone can play the whole game (docs/api/shell.md §mouse):
+     move = steer · left button = fly ahead / stop, in a duel the beat · right button = focus · wheel = dash · middle button = bell.
+   WB.input.init({stage, stick, buttons, sim(), playing(), escape(), retry(), map(), use(action)})
    WB.input.read() → {forward,right,up,look,lookUp,mouseX,mouseY,manualLook,focus,shoot,dash,bomb,strikeMs} (consumes edges;
    strikeMs = event.timeStamp of the latest rising edge of shoot, −1 if none — [audio])
-   WB.input.reset() · WB.input.configure({sens, invertY, pointerLock}) · WB.input.focusHeld() · shootHeld() · WB.input.locked() */
+   WB.input.reset() · configure({sens, invertY, mouse: 'stick'|'look'|'drag'}) · focusHeld() · shootHeld() · locked() · want(on) (once a
+   frame: does play want the pointer?) · go(on?) (flying ahead by herself) · hand() → {on, x, y, fly} (the stick, for the mark beside her) */
 (function (root) {
 'use strict';
 const WB = root.WB = root.WB || {};
 const clamp = (n, a, b) => (n < a ? a : n > b ? b : n);
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 const KEYMAP = {
   KeyW: 'fwd', KeyS: 'back', KeyA: 'left', KeyD: 'right', Space: 'up', KeyC: 'down',
   ArrowLeft: 'lookL', ArrowRight: 'lookR', ArrowUp: 'lookU', ArrowDown: 'lookD',
   KeyZ: 'shoot', ShiftLeft: 'focus', ShiftRight: 'focus', KeyX: 'dash', KeyE: 'bomb',
-  // [orch] 8t the left hand flies (W A S D, Shift) and cannot also keep the beat with Z: L, and in a duel J and K beside it, beat with the right one;
-  // so does the right mouse button (the left one too while the pointer is locked). J and K get here in a duel only (onKeyDown).
-  KeyL: 'shoot', KeyJ: 'shoot', KeyK: 'shoot', Mouse2: 'shoot', Mouse0: 'shoot',
+  // [orch] 8t the left hand flies (W A S D, Shift) and cannot also keep the beat with Z: L, and in a duel J and K beside it, beat with the right one.
+  // J and K get here in a duel only (onKeyDown). The mouse's own buttons: §the mouse below.
+  KeyL: 'shoot', KeyJ: 'shoot', KeyK: 'shoot', MouseBeat: 'shoot', MouseFocus: 'focus',
 };
 const USE = { fwd: 'move', back: 'move', left: 'move', right: 'move', up: 'updown', down: 'updown', lookL: 'look', lookR: 'look', lookU: 'look', lookD: 'look', shoot: 'shoot', focus: 'focus', dash: 'dash', bomb: 'bomb' };
 
@@ -43138,9 +43192,9 @@ const touchHold = new Map();     // pointerId → action
 const edges = new Set();         // dash | bomb (one sim step)
 const stick = { id: null, x: 0, y: 0, cx: 0, cy: 0, r: 48, el: null, knob: null };
 let drag = null, mouseX = 0, mouseY = 0, manualTo = 0, lockedNow = false, lockReleasedAt = -1e9;
-let cfg = { sens: 1, invertY: false, pointerLock: false };
+let cfg = { sens: 1, invertY: false, mouse: 'stick' };
 let cb = null;
-let device = 'key'; // [ui] the last device used: key | pad | touch (teaching slips show its own controls)
+let device = 'key'; // [ui] the last device used: key | mouse | pad | touch (teaching slips show its own controls)
 let again = false; // [orch] 8t a new press while another beat key is still down: two fingers in turn, or Z held to fire and L on the beat
 let strikeMs = -1, padShootPrev = false; // [audio] timeStamp (performance.now ms) of the last rising edge of shoot
 const padPrev = []; let padEaten = 0, keyEaten = ''; // [guide]
@@ -43153,7 +43207,8 @@ const used = (a) => { if (cb && cb.use) cb.use(a); };
 
 function reset() {
   held.clear(); touchHold.clear(); edges.clear(); again = false; strikeMs = -1; // [audio]
-  drag = null; mouseX = 0; mouseY = 0; manualTo = 0;
+  drag = null; mouseX = 0; mouseY = 0; manualTo = 0; hand.x = hand.y = hand.dx = hand.dy = hand.hx = hand.hy = hand.turn = hand.level = 0; hand.dash = false; hand.downT = -1; if (!fighting()) hand.go = false; // (in a duel the left button is the beat: behind a pause she flies on as before)
+ 
   stick.id = null; stick.x = 0; stick.y = 0; if (stick.knob) stick.knob.style.transform = '';
   for (const b of document.querySelectorAll('#touch .active')) b.classList.remove('active');
 }
@@ -43173,6 +43228,9 @@ function onKeyDown(e) {
   if (e.code === 'KeyQ' && !e.repeat && playing && cb.fold) { e.preventDefault(); cb.fold(e.shiftKey ? -1 : 1); used('fold'); return; } // [arts] the next fold
   if (e.code === 'KeyT' && !e.repeat && playing && cb.thread) { e.preventDefault(); cb.thread(); used('thread'); return; } // [guide] the red thread to the next stop
   const a = KEYMAP[e.code];
+  if (playing && !e.repeat && (a === 'fwd' || a === 'back')) { // W twice, quickly: she flies on by herself; W or S once: the keys have her again
+    const t = now(), twice = a === 'fwd' && t - wAt < 280; wAt = a === 'fwd' && !twice ? t : -1e9; hand.go = twice;
+  } else if (playing && a && !hand.live && a !== 'shoot' && a !== 'bomb') hand.go = false; // the keys alone: nothing flies by itself
   if (!a || !playing || ((e.code === 'KeyJ' || e.code === 'KeyK') && !beatJK)) return;
   if (e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter')) return;
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
@@ -43180,6 +43238,7 @@ function onKeyDown(e) {
   if (e.repeat && e.code === keyEaten) return; // [guide]
   if (a === 'focus' && !e.repeat && cb.next && cb.next()) { keyEaten = e.code; return; } // [guide] someone is speaking: the focus key turns her slip, and only that
   if (!e.repeat && a === 'shoot') struck(e.timeStamp); // [audio] the press itself, not the frame that reads it
+  if (USE[a] === 'look') handOff();
   held.add(e.code); used(USE[a]);
   if (!e.repeat && a === 'dash') edges.add('dash');
   if (!e.repeat && a === 'bomb') edges.add('bomb');
@@ -43187,29 +43246,80 @@ function onKeyDown(e) {
 
 /** A press of a beat key at ms. */
 function struck(ms) { if (act('shoot') || pad.shoot) again = true; strikeMs = ms; }
-// The beat on the mouse: mousedown, not pointerdown (a second button pressed while the first one turns the view sends no pointerdown).
-function onMouseDown(e) {
-  if (!cb.playing() || !lookTarget(e.target) || !(e.button === 2 || (e.button === 0 && lockedNow))) return;
-  device = 'key'; e.preventDefault(); struck(e.timeStamp); held.add('Mouse' + e.button); used('shoot');
-}
-function onMouseUp(e) { held.delete('Mouse' + e.button); }
+// ------------------------------------------------------------------ the mouse
+/* [orch] 9 One hand is enough. cfg.mouse:
+     'stick' (the default)  the view turns with the hand, at once. In flight the hand also pushes a stick on a spring: a nudge is a nudge, a long push swings her
+                            on for a moment, and while the hand keeps pushing she flies a circle (a quarter of the way a plain mouse look needs). Let go she always
+                            flies straight on by herself. Its height = how steeply she climbs or dives, level in the middle.
+     'look'                 the view always turns as far as the hand moves
+     'drag'                 as it was: hold the left button and drag; the right button is the beat
+   Under 凝 in a duel the hand moves HER, in the plane of the picture (the view holds the keeper). The pointer is locked while she flies (Esc lets it go and
+   pauses; every page lets it go); without a lock the same movements count as long as the pointer is over the picture. hand.live: the hand has the view, from
+   its first real movement until the arrow keys, the pad or a finger take it; without it everything is as the keys alone would have it. */
+const H = { R: 240, look: 0.0024, tilt: 0.0020, aim: 0.0017, rate: 1.9, free: 0.7, metre: 0.012, reach: 2.2, slow: 5, fast: 11, let: 2.0, keep: 1.1, flat: 0.4, flatTurn: 0.22, up: 0.46, down: 0.68, idle: 8000, tap: 350 };
+const hand = { x: 0, y: 0, fly: 0, dx: 0, dy: 0, hx: 0, hy: 0, turn: 0, level: 0, live: false, side: 1, readAt: 0, go: false, was: false, downT: -1, dash: false, at: -1e9, run: 0, runT: -1e9, on: false, wAt: -1e9, wSum: 0, wD: 0, fired: false };
+let wAt = -1e9, wanted = false, retryT = 0, pointer = 'mouse', rightDown = false;
+const flies = () => cfg.mouse !== 'drag';
+const simNow = () => (cb && cb.sim ? cb.sim() : null);
+const fighting = () => { const s = simNow(); return !!s && s.phase === 'fight'; };
+/** The device whose controls are shown: a hand on the mouse and one on W A S D is a mouse player. */
+const handOn = () => flies() && hand.live;
+const dev = () => (device === 'key' && handOn() && now() - hand.at < H.idle ? 'mouse' : device);
+function atMouse() { hand.at = now(); device = flies() ? 'mouse' : 'key'; }
+/** Somebody else steers: the arrow keys, a pad, a finger. */
+const handOff = () => { if (hand.live) manualTo = 0; hand.live = false; hand.x = hand.turn = 0; };
+/** Stick height ↔ pitch (rad): 0 is level, 1 the steepest climb, −1 the steepest dive. */
+const pitchOf = (y) => (y >= 0 ? H.up * Math.pow(y, 1.25) : -H.down * Math.pow(-y, 1.25));
+const heightOf = (a) => (a >= 0 ? Math.pow(Math.min(1, a / H.up), 0.8) : -Math.pow(Math.min(1, -a / H.down), 0.8));
 
 function lookTarget(t) { return t && t.tagName === 'CANVAS' && (t.id === 'view' || t.id === 'flat'); }
+const onPicture = (e) => lockedNow || lookTarget(e.target);
+// Buttons: mousedown, not pointerdown (a second button pressed while the first one is held sends no pointerdown).
+function onMouseDown(e) {
+  if (!cb.playing() || !onPicture(e) || e.button > 4 || pointer !== 'mouse') return; // (after a tap of a finger the browser sends a mousedown of its own)
+  const b = e.button; if (!flies() && b !== 2) return;
+  e.preventDefault(); atMouse(); hand.live = flies();
+  if (b === 1 || b === 4) { edges.add('bomb'); used('bomb'); return; }
+  if (b === 3) { flick(); return; }
+  if (!flies()) { if (b === 2) { struck(e.timeStamp); held.add('MouseBeat'); used('shoot'); } return; }
+  if (!lockedNow) lock();
+  const fight = fighting();
+  if ((b === 2 || !fight) && cb.next && cb.next()) return; // [guide] somebody speaks: a click turns the slip, and only that
+  if (b === 2) { held.add('MouseFocus'); used('focus'); return; }
+  if (fight) { struck(e.timeStamp); held.add('MouseBeat'); used('shoot'); return; }
+  hand.was = hand.go; hand.go = true; hand.downT = now(); used('move'); // a click: ahead until the next click; held: as long as it is held
+}
+function onMouseUp(e) {
+  if (e.button === 0 || (e.button === 2 && !flies())) held.delete('MouseBeat');
+  if (e.button === 2) held.delete('MouseFocus');
+  if (e.button === 0 && hand.downT >= 0) { hand.go = now() - hand.downT > H.tap ? false : !hand.was; hand.downT = -1; }
+  if ((e.button === 3 || e.button === 4) && cb.playing()) e.preventDefault(); // (the browser would turn its pages)
+}
+function flick() { edges.add('dash'); hand.dash = true; used('dash'); }
+/** One flick of the wheel (or of two fingers, whichever way) = one dash, however many events it sends and however long it runs on. */
+function onWheel(e) {
+  if (!cb.playing() || !onPicture(e) || !flies() || e.ctrlKey) return; // (ctrl or two fingers apart: the browser's zoom)
+  e.preventDefault(); const t = now(), v = Math.max(Math.abs(e.deltaX), Math.abs(e.deltaY)) * (e.deltaMode ? 40 : 1), fresh = t - hand.wAt > 180;
+  if (fresh || (hand.fired && v > 3 * hand.wD + 20)) { hand.wSum = 0; hand.fired = false; }
+  hand.wD = fresh ? v : hand.wD * 0.6 + v * 0.4; hand.wAt = t; hand.wSum += v;
+  if (!hand.fired && (hand.wSum >= 16 || (fresh && v >= 4))) { hand.fired = true; atMouse(); flick(); }
+}
 function onPointerDown(e) {
-  device = e.pointerType === 'touch' ? 'touch' : 'key'; // [ui]
-  if (!cb.playing() || !lookTarget(e.target) || e.button > 0) return;
-  if (e.pointerType === 'mouse' && cfg.pointerLock && e.target.requestPointerLock) {
-    if (!lockedNow) { try { const r = e.target.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) { /* unsupported */ } }
-    return;
-  }
+  pointer = e.pointerType || 'mouse';
+  if (e.pointerType === 'mouse') atMouse(); else { device = e.pointerType === 'touch' ? 'touch' : 'key'; handOff(); } // [ui]
+  if (!cb.playing() || !lookTarget(e.target) || e.button > 0 || (e.pointerType === 'mouse' && flies())) return;
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
   try { e.target.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
 }
 function onPointerMove(e) {
-  if (lockedNow) {
-    if (!cb.playing()) return;
-    mouseX += (e.movementX || 0) * cfg.sens; mouseY += (e.movementY || 0) * cfg.sens * (cfg.invertY ? -1 : 1);
-    manualTo = now() + 900; used('look'); return;
+  if (e.pointerType === 'mouse' && flies()) {
+    if (!cb.playing() || !onPicture(e)) return;
+    const dx = clamp(e.movementX || 0, -300, 300), dy = clamp(e.movementY || 0, -300, 300), t = now(); if (!dx && !dy) return;
+    if (t - lockedAt < 120) return; // (the jump some systems send when the pointer is caught)
+    if (!hand.live) { // a knock against the table is no hand on the mouse: 24 px within half a second are
+      hand.run = (t - hand.runT < 500 ? hand.run : 0) + Math.abs(dx) + Math.abs(dy); hand.runT = t; if (hand.run < 24) return; hand.run = 0; hand.live = true;
+    }
+    atMouse(); hand.dx += dx; hand.dy += dy; return;
   }
   if (!drag || drag.id !== e.pointerId) return;
   const k = cfg.sens * (e.pointerType === 'touch' ? 1.25 : 1);
@@ -43217,11 +43327,78 @@ function onPointerMove(e) {
   drag.x = e.clientX; drag.y = e.clientY; manualTo = now() + 900; used('look');
 }
 function onPointerEnd(e) { if (drag && drag.id === e.pointerId) drag = null; }
+
+// ---- the pointer: caught while she flies, free on every page
+let lockedAt = -1e9;
+const picture = () => { const v = document.getElementById('view'); return v && !v.hidden ? v : document.getElementById('flat'); };
+function lock() {
+  if (lockedNow || !wanted || !flies() || !cb.playing()) return;
+  const c = picture(); if (!c || !c.requestPointerLock) return;
+  try { const r = c.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) { /* unsupported: the pointer over the picture steers as well */ }
+}
+/** Once a frame from the shell. on: play has the picture for itself (no page, no map, nothing to be clicked). */
+function want(on) {
+  if (on === wanted) return; wanted = on;
+  if (!on) { if (!fighting()) hand.go = false; hand.downT = -1; unlock(); } else if (dev() === 'mouse') lock();
+}
+function onLockError() { // a browser refuses for a good second after Esc: once more then (the click that went on still counts)
+  if (!wanted || retryT || now() - lockReleasedAt > 3000) return;
+  retryT = setTimeout(() => { retryT = 0; if (wanted && !lockedNow) lock(); }, 1350);
+}
 function onLockChange() {
   const was = lockedNow;
   lockedNow = !!document.pointerLockElement;
+  if (lockedNow && !was) { lockedAt = now(); if (!wanted) unlock(); } // (a page opened meanwhile)
   if (was && !lockedNow) { lockReleasedAt = now(); if (cb.playing()) cb.escape(); }
 }
+
+/** What the hand asks for, once a step (1/60 s), added to what the keys and the pad said. */
+function readHand(o) {
+  const t = now(); if (t - hand.readAt > 250) hand.dx = hand.dy = 0; hand.readAt = t; // what the hand did while the world stood still (a song loading) is forgotten
+  const s = simNow(), p = s && s.p, dx = hand.dx * cfg.sens, dy = hand.dy * cfg.sens, inv = cfg.invertY ? -1 : 1, dt = 1 / 60; hand.dx = hand.dy = 0;
+  if (o.focus && s && s.talk) hand.go = false; // she has stopped to listen
+  if (!p || !handOn()) { hand.fly = 0; hand.x = hand.turn = 0; if (p) hand.y = heightOf(p.pitch); goOn(o, s); return; }
+  const fight = s.phase === 'fight', own = o.forward || o.right || o.up;
+  goOn(o, s);
+  if (o.focus && fight && s.focusTarget && !p.lane) { // 凝: the hand moves her
+    hand.hx = clamp(hand.hx + dx * H.metre, -H.reach, H.reach); hand.hy = clamp(hand.hy - dy * H.metre, -H.reach, H.reach);
+    const r = clamp(hand.hx * 1.1, -1, 1), u = clamp(hand.hy * 1.37, -1, 1); hand.hx -= r * 8.2 * dt; hand.hy -= u * 6.56 * dt;
+    if (Math.abs(hand.hx) < 0.01) hand.hx = 0; if (Math.abs(hand.hy) < 0.01) hand.hy = 0; if (dx > 2 || dx < -2) hand.side = dx > 0 ? 1 : -1;
+    if (hand.dash) { const l = Math.hypot(r, u); if (!own) { o.right = l > 0.15 ? r / l : hand.side; o.up = l > 0.15 ? u / l : 0; } hand.dash = false; }
+    else { o.right = clamp(o.right + r, -1, 1); o.up = clamp(o.up + u, -1, 1); }
+    hand.x *= 0.85; hand.turn = 0; hand.fly = 0; hand.y = heightOf(p.pitch); hand.level = 1; return;
+  }
+  hand.hx = hand.hy = 0;
+  if (cfg.mouse === 'look') { o.mouseX += dx * H.free; o.mouseY += dy * H.free * inv; if (dx || dy) { manualTo = now() + 900; o.manualLook = true; used('look'); if (Math.abs(p.pitch) > 0.15) used('updown'); } hand.dash = false; return; }
+  if (p.lock) { hand.x = hand.turn = hand.fly = 0; hand.y = heightOf(p.pitch); hand.level = 1; hand.dash = false; return; } // (her eyes are on somebody)
+  const w = p.lane ? 1 : smooth(H.slow, H.fast, p.speed); hand.fly = w;
+  // the turn itself: as far as the hand moves, paid out no faster than a turn that keeps the wind
+  const back = dx * hand.x < 0 ? 1 - 0.6 * Math.abs(hand.x) : 1; // (on its way back to the middle the stick only ends the turn, it hardly turns her the other way)
+  if (dx * hand.turn < 0) hand.turn = 0; const owe = 0.9 - 0.75 * w; // (what is not paid out yet; in flight little: the stick turns her anyway)
+  hand.turn = p.lane ? 0 : clamp(hand.turn + dx * (H.look + (H.aim * back - H.look) * w), -owe, owe);
+  if (w < 1) o.mouseY += dy * H.tilt / 0.0032 * (1 - w) * inv;
+  if (p.lane) { manualTo = 0; o.manualLook = false; } // the stream leads her view too
+  else if (dx || dy) { o.manualLook = true; manualTo = now() + 900; hand.run += Math.abs(dx); if (hand.run > 200) { hand.run = 0; used('look'); } }
+  const pay = (room) => { let q = hand.turn * 0.4; if (w > 0) q = clamp(q, -room, room); if (Math.abs(hand.turn) < 1e-5) q = hand.turn; hand.turn -= q; o.mouseX += q / 0.0042; };
+  if (w < 0.02) { pay(9); hand.x = 0; hand.y = heightOf(p.pitch); hand.dash = false; return; }
+  hand.x = clamp(hand.x + dx / H.R * w, -1, 1); hand.y = clamp(hand.y - dy / H.R * w * inv, -1, 1);
+  const ax = Math.abs(hand.x), ay = Math.abs(hand.y), flat = p.lane ? 9 : H.flat + H.flatTurn * smooth(0.5, 0.9, ax);
+  hand.x *= 1 - dt * (H.let - H.keep * smooth(0.4, 1, ax)); if (ax < 0.015 && !dx) hand.x = 0; // the spring, softer far out
+  if (dy) hand.level = 0; else if (hand.level > 0) { hand.level -= dt; hand.y *= 1 - dt * 4; } // her eyes were on somebody: level again
+  if (!dy && ay < flat) { hand.y *= 1 - dt * (p.lane ? 3 : 1.6) * (1 - smooth(flat * 0.7, flat, ay)); if (ay < 0.01) hand.y = 0; } // left alone she levels out, in a tight turn sooner: a circle closes on itself (风环)
+  if (hand.dash) { // to the side she is being pushed to
+    if (!own && ax + Math.abs(hand.y) > 0.25) { o.forward = 0.6; o.right = clamp(hand.x * 1.6, -1, 1); o.up = clamp(hand.y * 0.8, -1, 1); } hand.dash = false;
+  }
+  if (p.lane) { o.right = clamp(o.right + hand.x * 1.4, -1, 1); o.up = clamp(o.up + hand.y * 1.4, -1, 1); return; } // her place in the stream; the stream leads
+  if (ax > 0.4) used('look'); if (Math.abs(hand.y) > 0.35) used('updown');
+  const k = clamp((ax - 0.2) / 0.8, 0, 1), L = Math.sign(hand.x) * Math.pow(k, 1.35) * w; // a long push: she swings on
+  o.look = clamp(o.look + L, -1, 1); o.manualLook = true; // (nothing levels her but the hand)
+  pay(Math.max(0, H.rate - Math.abs(o.look) * 1.95 * (hand.turn * o.look > 0 ? 1 : 0)) * dt + (1 - w) * 0.05);
+  if (o.lookUp) hand.y = heightOf(p.pitch); // (the pad sets the height)
+  else { const e = pitchOf(hand.y) - p.pitch; o.lookUp = Math.abs(e) < 0.002 ? 0 : clamp(e * 6, -1, 1) * w; }
+}
+/** Flying ahead by herself: not while she listens (凝) and not while a keeper bows. */
+function goOn(o, s) { if (hand.go && wanted && !o.focus && o.forward > -0.1 && !(s && s.phase === 'fight' && s.duel && s.duel.state === 'intro')) o.forward = 1; }
 
 function stickMove(e) {
   const dx = e.clientX - stick.cx, dy = e.clientY - stick.cy, d = Math.hypot(dx, dy), k = d > stick.r ? stick.r / d : 1;
@@ -43232,7 +43409,7 @@ function stickMove(e) {
 function bindStick(el) {
   stick.el = el; stick.knob = el.querySelector('.knob');
   el.addEventListener('pointerdown', (e) => {
-    if (!cb.playing()) return; e.preventDefault(); device = 'touch';
+    if (!cb.playing()) return; e.preventDefault(); device = 'touch'; handOff(); hand.go = false;
     const r = el.getBoundingClientRect(); stick.cx = r.left + r.width / 2; stick.cy = r.top + r.height / 2; stick.r = r.width * 0.38;
     stick.id = e.pointerId; try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     stickMove(e); used('move');
@@ -43287,7 +43464,8 @@ function pollPad() {
   if (edge(2)) edges.add('dash'); if (edge(3)) edges.add('bomb');
   if (cb.fold) { if (edge(15)) { cb.fold(1); used('fold'); } if (edge(14)) { cb.fold(-1); used('fold'); } if (edge(12) && cb.folds) cb.folds(); } // [arts] the cross: ◀ ▶ another fold, ▲ the book
   if (edge(13) && cb.thread) { cb.thread(); used('thread'); device = 'pad'; } // [guide] ▼ the red thread
-  if (pad.fwd || pad.right) used('move'); if (pad.look || pad.lookUp) used('look');
+  if (pad.fwd || pad.right || pad.up) hand.go = false;
+  if (pad.fwd || pad.right) used('move'); if (pad.look || pad.lookUp) { used('look'); handOff(); }
   if (pad.fwd || pad.right || pad.look || pad.lookUp || pad.up || pad.shoot || pad.focus) device = 'pad'; // [ui]
   if (pad.up) used('updown'); if (pad.shoot) used('shoot'); if (pad.focus) used('focus'); // [ui] teaching sees pad actions too
 }
@@ -43304,7 +43482,7 @@ function read() {
   out.manualLook = !!drag || now() < manualTo;
   out.focus = act('focus') || pad.focus;
   out.shoot = act('shoot') || pad.shoot || strikeMs >= 0; // [audio] a tap shorter than a frame still counts as a press
-  out.dash = edges.has('dash'); out.bomb = edges.has('bomb'); edges.clear();
+  out.dash = edges.has('dash'); out.bomb = edges.has('bomb'); edges.clear(); readHand(out);
   out.again = again; again = false; out.strikeMs = strikeMs; strikeMs = -1; out.strikeT = undefined; // [audio] the shell turns strikeMs into song time (strikeT)
   return out;
 }
@@ -43316,16 +43494,19 @@ function init(o) {
   window.addEventListener('blur', reset);
   const stage = o.stage || document.body;
   stage.addEventListener('pointerdown', onPointerDown);
-  stage.addEventListener('mousedown', onMouseDown); window.addEventListener('mouseup', onMouseUp); // [orch] 8t
+  stage.addEventListener('mousedown', onMouseDown); window.addEventListener('mouseup', onMouseUp); stage.addEventListener('wheel', onWheel, { passive: false });
   stage.addEventListener('pointermove', onPointerMove);
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(t, onPointerEnd);
-  document.addEventListener('pointerlockchange', onLockChange);
+  window.addEventListener('mousedown', (e) => { if (e.button === 2) rightDown = !!cb.playing() && onPicture(e); }, true); // a right button pressed on the picture and let go over a page that opened meanwhile (Windows asks for the menu then)
+  window.addEventListener('contextmenu', (e) => { if (rightDown) { e.preventDefault(); rightDown = false; } });
+  document.addEventListener('pointerlockchange', onLockChange); document.addEventListener('pointerlockerror', onLockError);
   if (o.stick) bindStick(o.stick);
   for (const b of o.buttons || []) bindButton(b);
 }
 function configure(c) {
   Object.assign(cfg, c);
-  if (!cfg.pointerLock && lockedNow && document.exitPointerLock) document.exitPointerLock();
+  if (cfg.mouse !== 'look' && cfg.mouse !== 'drag') cfg.mouse = 'stick';
+  if (!flies()) unlock();
 }
 function unlock() { if (lockedNow && document.exitPointerLock) { lockReleasedAt = now(); lockedNow = false; document.exitPointerLock(); } }
 
@@ -43337,14 +43518,15 @@ function rumble(strong, weak, ms) {
   try { a.playEffect('dual-rumble', { duration: Math.min(400, ms | 0), strongMagnitude: Math.max(0, Math.min(1, strong)), weakMagnitude: Math.max(0, Math.min(1, weak)) }).catch(() => {}); } catch (e) { return false; }
   return true;
 }
-WB.input = { init, read, reset, configure, unlock, focusHeld: () => act('focus') || pad.focus, shootHeld: () => act('shoot') || pad.shoot /* [first15] */, locked: () => lockedNow, config: () => cfg, rumble, device: () => device };
+WB.input = { init, read, reset, configure, unlock, focusHeld: () => act('focus') || pad.focus, shootHeld: () => act('shoot') || pad.shoot /* [first15] */, locked: () => lockedNow, config: () => cfg, rumble, device: dev,
+  want, go(on) { if (on !== undefined) { hand.go = !!on; hand.downT = -1; } return hand.go; }, moving: () => act('fwd') || act('back') || act('left') || act('right'), hand: () => { hand.on = handOn(); return hand; }, HAND: H };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
 <script>/* src/game/save.js */
 /* WB.save — progress + settings in localStorage. Never throws: bad, old or foreign data reads as null.
    progress  'windbell.save.v1'     = {v:1, mode, sim:S.serialize(state), explored:<base64 bitmap>, stamp}
-   settings  'windbell.settings.v1' = {quality, sound, sens, invertY, pointerLock, master, music, sfx (0..1), latency (ms),
+   settings  'windbell.settings.v1' = {quality, sound, sens, invertY, mouse ('stick' | 'look' | 'drag'), blur (0 | 0.5 | 1), master, music, sfx (0..1), latency (ms),
              timeLock (null|night|day|dawn|dusk), shake, flash}   [audio]
              + calm (reduce motion), textSize ('' | 'big'), taught (teaching moments done, ≤ 48 ids)   [ui]
    A: snapshot(state) → {mode, sim} | null (null when S.serialize is missing) · write(snap, exploredBits) → bool
@@ -43447,9 +43629,10 @@ function importText(text) {
 }
 function clear() { const s = store(); if (s) try { s.removeItem(KEY); } catch (e) { /* ignore */ } }
 
-const DEFAULTS = { quality: null, sound: true, sens: 1, invertY: false, pointerLock: false,
+const DEFAULTS = { quality: null, sound: true, sens: 1, invertY: false, mouse: 'stick', blur: 1, // [orch] 9 mouse: how it steers (WB.input) · blur: how much of the streaks at speed (WB.feel)
   master: 0.9, music: 0.8, sfx: 0.8, latency: 0, timeLock: null, shake: true, flash: true, // [audio] sound keys; sound on by default
   calm: false, textSize: '', near: '', taught: [], lang: 'zh', share: 1, auto: null }; // [orch] 8 share: the part of the pixels WB.pace found right for this computer · [ui2] lang 'zh' | 'en' // [ui] reduce motion · text size '' | 'big' · teaching moments already done
+const MICE = ['stick', 'look', 'drag'];
 const LOCKS = ['night', 'day', 'dawn', 'dusk']; // [audio] sim.timeLock values (CONTRACT §time)
 function settings() {
   const d = get(SKEY) || {}, o = Object.assign({}, DEFAULTS);
@@ -43462,7 +43645,8 @@ function settings() {
   if (typeof d.flash === 'boolean') o.flash = d.flash; // [audio] read by fx / feel
   if (typeof d.sens === 'number' && d.sens >= 0.2 && d.sens <= 3) o.sens = d.sens;
   if (typeof d.invertY === 'boolean') o.invertY = d.invertY;
-  if (typeof d.pointerLock === 'boolean') o.pointerLock = d.pointerLock;
+  if (MICE.includes(d.mouse)) o.mouse = d.mouse; else if (d.pointerLock === true) o.mouse = 'look'; // (what the old switch meant)
+  if (d.blur === 0 || d.blur === 0.5) o.blur = d.blur;
   if (typeof d.calm === 'boolean') o.calm = d.calm; // [ui]
   if (d.textSize === 'big') o.textSize = 'big'; // [ui]
   if (d.near === 'mid' || d.near === 'far') o.near = d.near; // [orch] 8t how near the camera comes when she stands: '' near | mid | far
@@ -43474,7 +43658,7 @@ function settings() {
 }
 function saveSettings(o) {
   const n = (v, d) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : d); // [audio]
-  return put(SKEY, { quality: QUALITIES.includes(o.quality) ? o.quality : null, sound: !!o.sound, sens: Number(o.sens) || 1, invertY: !!o.invertY, pointerLock: !!o.pointerLock,
+  return put(SKEY, { quality: QUALITIES.includes(o.quality) ? o.quality : null, sound: !!o.sound, sens: Number(o.sens) || 1, invertY: !!o.invertY, mouse: MICE.includes(o.mouse) ? o.mouse : 'stick', blur: o.blur === 0 || o.blur === 0.5 ? o.blur : 1,
     master: n(o.master, DEFAULTS.master), music: n(o.music, DEFAULTS.music), sfx: n(o.sfx, DEFAULTS.sfx), latency: Math.max(-400, Math.min(400, Math.round(+o.latency || 0))), // [audio]
     timeLock: LOCKS.includes(o.timeLock) ? o.timeLock : null, shake: o.shake !== false, flash: o.flash !== false, // [audio]
     calm: !!o.calm, textSize: o.textSize === 'big' ? 'big' : '', near: o.near === 'mid' || o.near === 'far' ? o.near : '', taught: Array.isArray(o.taught) ? o.taught.filter((x) => typeof x === 'string' && x.length < 24).slice(0, 48) : [], lang: o.lang === 'en' ? 'en' : 'zh', share: typeof o.share === 'number' && o.share >= 0.3 && o.share <= 1 ? o.share : 1, auto: QUALITIES.includes(o.auto) ? o.auto : null }); // [ui] [ui2] lang
@@ -45048,7 +45232,7 @@ if (WB.library && WB.library.register) WB.library.register(tracks);
 <script>/* src/ui/kit.js */
 /* WB.ui — the interface kit (owner: ui). Pure DOM helpers, no game state. The language: 纸卡 · 贴纸 · 红绳 · 朱印
    (cream cards with a white rim, stickers, red thread, vermilion seals) — docs/api/ui.md. Everything drawn in code: no bitmaps, no web fonts.
-   A: tokens() · el(tag, cls, text) · seal(text, o) · paper(ctx, w, h, seed, o) · paperBg(node, seed) · cutText(node, text) · card(id, o) · toast(text, o)
+   A: tokens() · el(tag, cls, text) · cap(control) · seal(text, o) · paper(ctx, w, h, seed, o) · paperBg(node, seed) · cutText(node, text) · card(id, o) · toast(text, o)
       sound(name) · reduced() · top() (the open card on top, or null) · stats {ms} */
 (function (root) {
 'use strict';
@@ -45069,6 +45253,15 @@ function tokens() {
   return tok;
 }
 
+/** [orch] 9 A control as it is shown: a key cap with its letter, or a small mouse with the part that is meant in vermilion ('mL' 'mR' 'mM' 'mW' 'mV'). */
+const MOUSE = { mL: ['mouse.L', '<path d="M6.5 13V11.5A7.5 8.5 0 0 1 14 3V13Z" class="on"/>'], mR: ['mouse.R', '<path d="M21.500 13V11.500A7.500 8.500 0 0 0 14 3V13Z" class="on"/>'],
+  mM: ['mouse.M', '<rect x="11.6" y="5.600" width="4.800" height="8.400" rx="2.400" class="on"/>'], mW: ['mouse.W', '<rect x="12" y="6" width="4" height="7" rx="2" class="on"/><path d="M24.500 8.500l2.200-3 2.200 3M24.500 12.500l2.200 3 2.200-3" class="go"/>'],
+  mV: ['mouse.V', '<path d="M2.600 12.200L-.4 15l3 2.800M25.400 12.200l3 2.800-3 2.800M11.300-.2L14-3l2.700 2.800M11.300 30.200L14 33l2.700-2.800" class="go"/>'] };
+function cap(c, cls) {
+  const m = MOUSE[c]; if (!m) return el('kbd', 'cap' + (cls ? ' ' + cls : ''), c);
+  const e = el('i', 'mcap' + (cls ? ' ' + cls : '')); e.setAttribute('role', 'img'); e.setAttribute('aria-label', WB.text ? WB.text.t(m[0]) : c);
+  e.innerHTML = '<svg viewBox="-3 -5 34 40" aria-hidden="true"><rect x="6.500" y="3" width="15" height="24" rx="7.500" class="b"/>' + m[1] + '<path d="M6.500 13H21.500" class="l"/></svg>'; return e;
+}
 function el(tag, cls, text) {
   const e = doc.createElement(tag);
   if (cls) e.className = cls;
@@ -45484,6 +45677,7 @@ function padNav(dt, flying) {
     if (!a || a === doc.body || !r.contains(a)) { const f = focusables(r); if (f.length) f[0].focus(); return; }
     const isRange = a.tagName === 'INPUT' && a.type === 'range';
     if (isRange && (d === 'left' || d === 'right')) { const st = +a.step || 1; a.value = String(+a.value + (d === 'right' ? st : -st)); a.dispatchEvent(new Event('input', { bubbles: true })); a.dispatchEvent(new Event('change', { bubbles: true })); return; }
+    if (a.tagName === 'SELECT' && (d === 'left' || d === 'right')) { const n = a.options.length; a.selectedIndex = (a.selectedIndex + (d === 'right' ? 1 : n - 1)) % n; a.dispatchEvent(new Event('change', { bubbles: true })); return; } // [orch] 9
     if (sendKey(K[0], K[1])) return;
     moveFocus(r, d);
   }
@@ -45495,7 +45689,7 @@ function padNav(dt, flying) {
 }
 if (doc) root.addEventListener('pointerdown', () => { if (pn.on) { doc.body.classList.remove('padnav'); pn.on = false; } }, true);
 
-WB.ui = { readS, toasts, toasting: () => !!(slips && slips.children.length), turn, turning: () => !!turning, tokens, el, seal, paper, paperBg, cutText, waves, cloudlet, card, toast, toastGate, clearToasts, sound, reduced, top, rng, stack: () => stack.slice(), padNav };
+WB.ui = { cap, readS, toasts, toasting: () => !!(slips && slips.children.length), turn, turning: () => !!turning, tokens, el, seal, paper, paperBg, cutText, waves, cloudlet, card, toast, toastGate, clearToasts, sound, reduced, top, rng, stack: () => stack.slice(), padNav };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -46307,7 +46501,7 @@ function scene(sim, now) {
     scI = i; qrb = -1; const a = s.args; d.sline.textContent = Array.isArray(a) ? T(s.keys[i], ...a) : T(s.keys[i]);
     d.sdots.textContent = ''; if (n > 1) for (let k = 0; k < n; k++) d.sdots.appendChild(el('i', k === i ? 'on' : k < i ? 'past' : ''));
     d.scene.classList.toggle('last', i >= n - 1);
-    const dv = WB.input && WB.input.device ? WB.input.device() : 'key'; d.skey.textContent = dv === 'pad' ? 'A' : '↵'; d.skey.hidden = dv === 'touch' || document.body.classList.contains('touch');
+    const dv = WB.input && WB.input.device ? WB.input.device() : 'key'; if (dv === 'mouse') d.skey.replaceChildren(WB.ui.cap('mL')); else d.skey.textContent = dv === 'pad' ? 'A' : '↵'; d.skey.classList.toggle('bare', dv === 'mouse'); d.skey.hidden = dv === 'touch' || document.body.classList.contains('touch');
     if (!WB.ui.reduced() && d.sline.animate) d.sline.animate([{ opacity: 0, transform: 'translateX(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
   }
 }
@@ -46569,29 +46763,29 @@ WB.questUi = { dev, init, update, onEvent, reset, thread, next, focusEdge: next,
 const WB = root.WB = root.WB || {};
 const T = (k, ...a) => WB.text.t(k, ...a);
 
-// id · words · controls {key: caps, pad: buttons, touch: rings ('stick' = the drawn stick)} · hold (the press is held)
+// id · words · controls {key: caps, mouse: parts of a mouse ('mL' …) or caps, pad: buttons, touch: rings ('stick' = the drawn stick)} · hold (the press is held). A line `<text>.m` is said instead of `<text>` to a hand on the mouse.
 const STEPS = [
-  { id: 'move', text: 'teach.move', key: ['W', 'A', 'S', 'D'], pad: ['stick'], touch: ['stick'], done: ['move'] },
-  { id: 'climb', text: 'teach.climb', key: ['空格', 'C'], pad: ['A', 'B'], touch: ['升', '降'], done: ['updown'] },
-  { id: 'look', text: 'teach.look', key: ['←', '→'], pad: ['R'], touch: ['stick'], done: ['look'] }, // [ui2] 7b: turning was never taught
-  { id: 'foldworld', text: 'teach.foldworld', key: ['E'], pad: ['Y'], touch: ['铃'], done: ['bomb'] }, // [arts] a fold out in the world · [first15] so high in the list: it is possible only after a win, and what she has just been taught is tried before the red thread and the map are explained
+  { id: 'move', text: 'teach.move', key: ['W', 'A', 'S', 'D'], mouse: ['mL'], pad: ['stick'], touch: ['stick'], done: ['move'] },
+  { id: 'climb', text: 'teach.climb', key: ['空格', 'C'], mouse: ['mV'], pad: ['A', 'B'], touch: ['升', '降'], done: ['updown'] },
+  { id: 'look', text: 'teach.look', key: ['←', '→'], mouse: ['mV'], pad: ['R'], touch: ['stick'], done: ['look'] }, // [ui2] 7b: turning was never taught
+  { id: 'foldworld', text: 'teach.foldworld', key: ['E'], mouse: ['mM', '/', 'E'], pad: ['Y'], touch: ['铃'], done: ['bomb'] }, // [arts] a fold out in the world · [first15] so high in the list: it is possible only after a win, and what she has just been taught is tried before the red thread and the map are explained
   { id: 'thread', text: 'teach.thread', key: ['T'], pad: ['▼'], touch: ['引'], done: ['thread'] }, // [guide] once the first step is behind her
-  { id: 'ride', text: 'teach.ride', key: ['W'], pad: ['stick'], touch: ['stick'], hold: true },
-  { id: 'skim', text: 'teach.skim', key: ['W'], pad: ['stick'], touch: ['stick'], ev: ['bell', 'bell.ring'] },
-  { id: 'loop', text: 'teach.loop', key: ['W', 'A'], pad: ['stick'], touch: ['stick'], ev: ['loop'] },
-  { id: 'focus', text: 'teach.focus', key: ['Shift'], pad: ['LT'], touch: ['慢'], hold: true, done: ['focus'] },
+  { id: 'ride', text: 'teach.ride', key: ['W'], mouse: [], pad: ['stick'], touch: ['stick'], hold: true },
+  { id: 'skim', text: 'teach.skim', key: ['W'], mouse: ['mV'], pad: ['stick'], touch: ['stick'], ev: ['bell', 'bell.ring'] },
+  { id: 'loop', text: 'teach.loop', key: ['W', 'A'], mouse: ['mV'], pad: ['stick'], touch: ['stick'], ev: ['loop'] },
+  { id: 'focus', text: 'teach.focus', key: ['Shift'], mouse: ['mR'], pad: ['LT'], touch: ['慢'], hold: true, done: ['focus'] },
   { id: 'map', text: 'teach.map', key: ['M'], pad: ['Back'], touch: ['图'], done: ['map'] },
   { id: 'gate', text: 'teach.gate', key: [], pad: [], touch: [] },
-  { id: 'pick', text: 'teach.pick', key: ['Shift'], pad: ['LT'], touch: ['慢'], hold: true }, // [ui2] 7b: one thing a slip — asking for another piece comes after the first duel
-  { id: 'shoot', text: 'teach.shoot', key: ['Z', '/', 'L'], pad: ['RT'], touch: ['射'], hold: true, done: ['shoot'], duel: true },
-  { id: 'strike', text: 'teach.strike', key: ['Z', '/', 'L'], pad: ['RT'], touch: ['射'], ev: ['strike:miao', 'strike:zhun'], duel: true, owns: 'hint.strike' },
-  { id: 'cancel', text: 'teach.cancel', key: ['Z', '/', 'L'], pad: ['RT'], touch: ['射'], hold: true, duel: true, owns: 'hint.cancel' }, // [first15] done when she has HELD it for a second: a tap on the beat scatters shots too, so the one word that says 'hold' was gone in a fifth of a second
-  { id: 'skimhit', text: 'teach.skimhit', key: ['W'], pad: ['stick'], touch: ['stick'], ev: ['skim', 'skim.body'], duel: true, owns: 'hint.skim' },
-  { id: 'ring', text: 'teach.ring', key: ['W', 'A'], pad: ['stick'], touch: ['stick'], ev: ['loop'], duel: true, owns: 'hint.loop' },
-  { id: 'bellwave', text: 'teach.bellwave', key: ['W'], pad: ['stick'], touch: ['stick'], ev: ['bell.ring'], duel: true }, // [first15] said where it is of use: a bell that has rung, near her, in a duel (it used to be told after the first two bells, to somebody who had never seen a duel)
-  { id: 'aim', text: 'teach.aim', key: ['Shift'], pad: ['LT'], touch: ['慢'], hold: true, done: ['focus'], duel: true }, // [ui2] 7b: 凝 in a duel
-  { id: 'dash', text: 'teach.dash', key: ['X'], pad: ['X'], touch: ['闪'], done: ['dash'], duel: true },             // [ui2] 7b
-  { id: 'bomb', text: 'teach.bomb', key: ['E'], pad: ['Y'], touch: ['铃'], done: ['bomb'], duel: true },
+  { id: 'pick', text: 'teach.pick', key: ['Shift'], mouse: ['mR'], pad: ['LT'], touch: ['慢'], hold: true }, // [ui2] 7b: one thing a slip — asking for another piece comes after the first duel
+  { id: 'shoot', text: 'teach.shoot', key: ['Z', '/', 'L'], mouse: ['mL'], pad: ['RT'], touch: ['射'], hold: true, done: ['shoot'], duel: true },
+  { id: 'strike', text: 'teach.strike', key: ['Z', '/', 'L'], mouse: ['mL'], pad: ['RT'], touch: ['射'], ev: ['strike:miao', 'strike:zhun'], duel: true, owns: 'hint.strike' },
+  { id: 'cancel', text: 'teach.cancel', key: ['Z', '/', 'L'], mouse: ['mL'], pad: ['RT'], touch: ['射'], hold: true, duel: true, owns: 'hint.cancel' }, // [first15] done when she has HELD it for a second: a tap on the beat scatters shots too, so the one word that says 'hold' was gone in a fifth of a second
+  { id: 'skimhit', text: 'teach.skimhit', key: ['W'], mouse: ['mV'], pad: ['stick'], touch: ['stick'], ev: ['skim', 'skim.body'], duel: true, owns: 'hint.skim' },
+  { id: 'ring', text: 'teach.ring', key: ['W', 'A'], mouse: ['mV'], pad: ['stick'], touch: ['stick'], ev: ['loop'], duel: true, owns: 'hint.loop' },
+  { id: 'bellwave', text: 'teach.bellwave', key: ['W'], mouse: ['mV'], pad: ['stick'], touch: ['stick'], ev: ['bell.ring'], duel: true }, // [first15] said where it is of use: a bell that has rung, near her, in a duel (it used to be told after the first two bells, to somebody who had never seen a duel)
+  { id: 'aim', text: 'teach.aim', key: ['Shift'], mouse: ['mR'], pad: ['LT'], touch: ['慢'], hold: true, done: ['focus'], duel: true }, // [ui2] 7b: 凝 in a duel
+  { id: 'dash', text: 'teach.dash', key: ['X'], mouse: ['mW'], pad: ['X'], touch: ['闪'], done: ['dash'], duel: true },             // [ui2] 7b
+  { id: 'bomb', text: 'teach.bomb', key: ['E'], mouse: ['mM', '/', 'E'], pad: ['Y'], touch: ['铃'], done: ['bomb'], duel: true },
   { id: 'road', text: 'teach.road', key: ['J'], pad: ['▲'], touch: ['记'], done: ['journal'] }, // [guide] after the first win: the page 路 shows how far she has come
   { id: 'folds', text: 'teach.folds', key: ['K'], pad: ['▲'], touch: ['记'] },                 // [arts] the first crease that can be folded
   { id: 'foldnext', text: 'teach.foldnext', key: ['Q'], pad: ['◀', '▶'], touch: ['⟳'], done: ['fold'] }, // [arts] the first fold of a keeper
@@ -46634,13 +46828,14 @@ function controls(row, caps, hold) {
     if (c === 'stick') { const s = WB.ui.el('i', 'stickd'); s.setAttribute('aria-label', T('touch.stick')); box.appendChild(s); continue; }
     if (dev() === 'touch') { const bell = c === '铃' ? document.querySelector('#touch [data-tap=bomb]') : null; box.appendChild(WB.ui.el('i', 'padb', (bell && bell.textContent.trim()) || c)); continue; } // [first15] that button carries the sign of the fold she wears: the slip said 铃 and there was no such button
     if (dev() === 'pad') { box.appendChild(WB.ui.el('i', 'padb', c)); continue; }
-    const k = WB.ui.el('kbd', 'cap', c); box.appendChild(k);
+    box.appendChild(WB.ui.cap(c));
   }
   if (hold && caps.length) box.appendChild(WB.ui.el('small', 'slip-sub hold', T('teach.hold')));
   row.appendChild(box);
 }
 const dev = () => (WB.input && WB.input.device ? WB.input.device() : 'key');
-const capsOf = (st, which) => { const d = dev(); return d === 'touch' ? st[which === 'sub' ? 'subTouch' : 'touch'] : d === 'pad' ? st[which === 'sub' ? 'subPad' : 'pad'] : st[which === 'sub' ? 'subKey' : 'key']; };
+const capsOf = (st, which) => { const d = dev(); return d === 'touch' ? st[which === 'sub' ? 'subTouch' : 'touch'] : d === 'pad' ? st[which === 'sub' ? 'subPad' : 'pad'] : (d === 'mouse' && which !== 'sub' && st.mouse) || st[which === 'sub' ? 'subKey' : 'key']; };
+const line = (k) => (dev() === 'mouse' && WB.text.table[k + '.m'] !== undefined ? T(k + '.m') : T(k));
 function show(id) {
   const st = BY[id]; if (!st) return;
   if (slip) { slip.remove(); slip = null; }
@@ -46650,7 +46845,7 @@ function show(id) {
   controls(s, capsOf(st) || [], st.hold);
   const sim0 = id === 'bomb' && WB.game && WB.game.sim ? WB.game.sim() : null; // [arts] the charm answers with the fold she carries
   const simF = id === 'foldworld' && WB.game && WB.game.sim ? WB.game.sim() : null, worn = simF && simF.arts ? simF.arts.worn : ''; // [first15] by its name: she has just been taught it
-  s.appendChild(WB.ui.el('span', 'slip-line', worn && worn !== 'bell' ? T('teach.foldtry', T('fold.' + worn)) : T(sim0 && sim0.arts && sim0.arts.worn !== 'bell' ? 'teach.fold' : st.text)));
+  s.appendChild(WB.ui.el('span', 'slip-line', worn && worn !== 'bell' ? T('teach.foldtry', T('fold.' + worn)) : sim0 && sim0.arts && sim0.arts.worn !== 'bell' ? T('teach.fold') : line(st.text)));
   if (st.sub) { const r = WB.ui.el('div', 'teach-sub'); controls(r, capsOf(st, 'sub') || [], true); r.appendChild(WB.ui.el('span', 'slip-line', T(st.sub))); s.appendChild(r); }
   host.textContent = ''; host.appendChild(s); host.hidden = false; slip = s;
   WB.ui.sound('ui.toast');
@@ -48248,7 +48443,7 @@ const cand = []; for (let i = 0; i < 16; i++) cand.push({ d: 0, kind: 0, ref: nu
 
 function init() {
   d = {};
-  for (const id of ['hud', 'hp', 'charge', 'alt', 'speed', 'windarc', 'windbar', 'gauges', 'moonwin', 'bellcounter', 'bossbar', 'bossname', 'spellcount', 'spell', 'bosshealth', 'labels', 'bossarrow', 'regioncard', 'notice', 'compass', 'vitals']) d[id] = el(id);
+  for (const id of ['hud', 'hp', 'charge', 'alt', 'speed', 'windarc', 'windbar', 'gauges', 'moonwin', 'bellcounter', 'bossbar', 'bossname', 'spellcount', 'spell', 'bosshealth', 'labels', 'bossarrow', 'steer', 'regioncard', 'notice', 'compass', 'vitals']) d[id] = el(id);
   d.track = d.bossbar.querySelector('.track');
   d.grades = d.bossbar.querySelector('.grades'); d.gradeMarks = [];
   // [combat] time left in the movement: a hairline under the arc (role progressbar; tests read it)
@@ -48446,6 +48641,15 @@ function labelsPass(sim, project, cam) {
   } else if (!ar.hidden) ar.hidden = true;
 }
 
+// ---------------------------------------------------------------- [orch] 9 the hand on the mouse: which way, how far
+let steerK = 0, steerA = 0, steerR = 0;
+function steer(dt) {
+  const n = d.steer; if (!n) return; const m = WB.input && WB.input.hand ? WB.input.hand() : null, x = m && m.on ? m.x : 0, y = m && m.on ? m.y : 0, r = Math.min(1, Math.hypot(x, y)), want = m && m.on && m.fly > 0.4 && r > 0.14 ? Math.min(1, (r - 0.08) * 3.2) : 0;
+  steerK += (want - steerK) * Math.min(1, dt * 12); if (steerK < 0.02) { if (!n.hasAttribute('hidden')) n.setAttribute('hidden', ''); return; }
+  const f = WB.feel && WB.feel.post, w = root.innerWidth, h = root.innerHeight, cx = f ? f.lx * w : w / 2, cy = f ? (1 - f.ly) * h : h * 0.6, a = r > 0.1 ? steerA = Math.atan2(-y, x) : steerA, q = r > 0.1 ? steerR = r : steerR, R = (0.06 + 0.085 * q) * h + 14; // (it fades out where it stood)
+  n.removeAttribute('hidden'); n.style.opacity = steerK.toFixed(2); n.style.transform = `translate(${(cx + Math.cos(a) * R).toFixed(1)}px,${(cy + Math.sin(a) * R).toFixed(1)}px) translate(-50%,-50%) rotate(${a.toFixed(3)}rad) scale(${(0.8 + 0.35 * q).toFixed(3)})`;
+}
+
 // ---------------------------------------------------------------- compass: a curved paper ribbon at the top, its ends fade out
 let K = null;
 function compass(sim, cam, clock) {
@@ -48517,7 +48721,7 @@ let fdt = 1 / 60; // [bugs] the frame in real seconds (30, 60, 120, 144 a second
 function update(sim, o) {
   const t0 = performance.now(); fdt = o && o.dt > 0 ? Math.min(0.1, o.dt) : 1 / 60;
   if (WB.rhythm) WB.rhythm.update(sim, o, !d || d.hud.hidden); // [feel] the rhythm HUD (src/ui/rhythm.js)
-  if (d && !d.hud.hidden) frameHud(sim, o);
+  if (d && !d.hud.hidden) { frameHud(sim, o); steer(fdt); }
   if (WB.teach && WB.teach.update) WB.teach.update(sim, o);
   if (WB.folds) WB.folds.tick(sim, fdt); // [arts] the fold she carries
   if (WB.questUi && d && !d.hud.hidden) WB.questUi.update(sim, o); // [guide]
@@ -48869,8 +49073,8 @@ const KF_DIP = [{ transform: 'none', opacity: 1 }, { transform: 'translateY(3px)
 let lessonOn = false, lessonCall = false;
 /** One word by the clappers, and the key to strike with; the sentence is hers (score.lesson.*, on the thread at the left). */
 function lesWord(k, key) {
-  d.lesT.textContent = T(k); if (!key) return; const dv = WB.input && WB.input.device ? WB.input.device() : 'key', st = WB.teach && WB.teach.STEPS ? WB.teach.STEPS.find((x) => x.id === 'shoot') : null, c = st ? (dv === 'touch' ? st.touch : dv === 'pad' ? st.pad : st.key) : null;
-  if (c && c[0]) d.lesT.appendChild(el(dv === 'key' ? 'kbd' : 'i', dv === 'key' ? 'cap' : 'padb')).textContent = c[0];
+  d.lesT.textContent = T(k); if (!key) return; const dv = WB.input && WB.input.device ? WB.input.device() : 'key', st = WB.teach && WB.teach.STEPS ? WB.teach.STEPS.find((x) => x.id === 'shoot') : null, c = st ? (dv === 'touch' ? st.touch : dv === 'pad' ? st.pad : dv === 'mouse' ? st.mouse : st.key) : null;
+  if (c && c[0]) { if (dv === 'key' || dv === 'mouse') d.lesT.appendChild(WB.ui.cap(c[0])); else d.lesT.appendChild(el('i', 'padb')).textContent = c[0]; }
 }
 const KF_CLAP = [{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }];
 function lesson(s, ev) { // ev = 'call' | 'answer' | 'done', i, q
@@ -50255,7 +50459,7 @@ function pageBells(d) {
 /** [ui2] 掠 环 凝 拍 — what the whole game is flown with, in the device's own controls (keys / pad / touch). */
 function verbs() {
   const dev = WB.input && WB.input.device ? WB.input.device() : 'key';
-  const V = [['skim', { key: ['W'], pad: ['L'], touch: ['摇杆'] }], ['loop', { key: ['W', 'A'], pad: ['L'], touch: ['摇杆'] }], ['focus', { key: ['Shift'], pad: ['LT'], touch: ['慢'] }], ['strike', { key: ['Z'], pad: ['RT'], touch: ['射'] }]];
+  const V = [['skim', { key: ['W'], mouse: ['mV'], pad: ['L'], touch: ['摇杆'] }], ['loop', { key: ['W', 'A'], mouse: ['mV'], pad: ['L'], touch: ['摇杆'] }], ['focus', { key: ['Shift'], mouse: ['mR'], pad: ['LT'], touch: ['慢'] }], ['strike', { key: ['Z'], mouse: ['mL'], pad: ['RT'], touch: ['射'] }]];
   const sec = h('section', 'atl-verbs'); sec.setAttribute('aria-label', T('journal.verbs'));
   sec.appendChild(h('h3', 'atl-rhead', T('journal.verbs')));
   const g = h('div', 'atl-verbgrid');
@@ -50263,7 +50467,7 @@ function verbs() {
     const row = h('div', 'atl-verb');
     row.appendChild(h('b', '', T('journal.verb.' + id)));
     const keys = h('span', 'keys');
-    for (const k of c[dev] || c.key) keys.appendChild(dev === 'key' ? h('kbd', 'cap', k) : h('i', 'padb', k));
+    for (const k of c[dev] || c.key) keys.appendChild(dev === 'key' || dev === 'mouse' ? WB.ui.cap(k) : h('i', 'padb', k));
     row.appendChild(keys);
     row.appendChild(h('p', '', T('journal.verb.' + id + '.how')));
     g.appendChild(row);
@@ -51171,13 +51375,13 @@ function boot() {
     if (session) { if (ev === 'strike:miao') session.miao++; else if (ev === 'strike:zhun') session.zhun++; else if (ev === 'win' || (ev === 'track.end' && (sim.phase !== 'explore' || sim.record !== session.rec0))) session.end = true; /* [door] a fall and a retreat end the track too, without a record: no card */ }
     if (ev === 'start') songNow(); // [door]
     else if (ev === 'fall' && duelO) { fellAt = performance.now(); if (WB.scoreUi && WB.scoreUi.offer) WB.scoreUi.offer(duelO); } // [door] she may try again at once
-    const id = String(ev).split(':')[0];
+    const id = String(ev).split(':')[0]; if (id === 'win' || id === 'fall' || id === 'retreat') I.go(false); // [orch] 9
     if (WB.folds && WB.folds.onEvent(String(ev), sim)) autosave(); // [arts] learned, folded, carried
     if (view.page && !settings.calm && (id === 'bell' || id === 'bell.ring' || id === 'win')) { // [orch] 8: a bell goes through the paper world as a ripple
       const b = id === 'win' ? sim.gate && sim.gate.arena : W.bells.find((q) => q.id === String(ev).split(':')[1]), at = b && (b.pos || b);
       if (at) view.page({ x: at.x, z: at.z, ripple: id === 'bell.ring' ? 0.12 : 0.22 });
     }
-    if (id === 'start') { if (MP.isOpen && MP.isOpen()) MP.toggle(false); /* [bugs] the world goes on behind the open map: a duel never begins there unseen */ if (preFight && !shot) SV.write(preFight, MP.explored); }
+    if (id === 'start') { if (I.device() === 'mouse' && !I.moving()) I.go(true); /* [orch] 9 a duel flown with the mouse alone: she keeps flying, the hand steers */ if (MP.isOpen && MP.isOpen()) MP.toggle(false); /* [bugs] the world goes on behind the open map: a duel never begins there unseen */ if (preFight && !shot) SV.write(preFight, MP.explored); }
     else if (id === 'fall' && !shot && WB.ui && WB.ui.turn && !WB.ui.turning()) { autosave(); pageTurn({ covered: true, wait: 1500, cols: pageCols(sim.p.pos.x, sim.p.pos.z) }).catch(() => {}); } // [orch] 8: carried by the wind = a page turns
     else if (id === 'fall') autosave(); // [combat] hp 0 → the wind carries the traveller to a bell; no lose screen
     else if (id === 'bell' || id === 'note' || id === 'region' || id === 'win') {
@@ -51195,10 +51399,11 @@ function boot() {
   }
 
   // ---------------------------------------------------------------- input + buttons
-  I.configure({ sens: settings.sens, invertY: settings.invertY, pointerLock: settings.pointerLock });
+  I.configure({ sens: settings.sens, invertY: settings.invertY, mouse: settings.mouse });
   I.init({
     stage: el('stage'), stick: el('stick'), buttons: [...document.querySelectorAll('#touch .combat button')],
     duel: () => !!(sim && sim.duel), // [orch] 8t J K L beat
+    sim: () => sim, // [orch] 9 the mouse steers by what she is doing
     playing: () => state === 'playing' && !held.size, // [ui] a card holding the world takes the controls
     escape() {
       if (!dom.settings.hidden) { closeSettings(); return; }
@@ -51247,10 +51452,10 @@ function boot() {
   soundLabel(); // [audio] the setting persists; nothing sounds before the first gesture anyway
 
   // settings card
-  const sq = el('set-quality'), ss = el('set-sens'), si = el('set-invert'), sl = el('set-lock');
+  const sq = el('set-quality'), ss = el('set-sens'), si = el('set-invert'), sl = el('set-mouse');
   function openSettings() {
     settingsFrom = dom.menu.hidden ? 'result' : 'menu';
-    sq.value = quality; ss.value = String(settings.sens); si.checked = settings.invertY; sl.checked = settings.pointerLock;
+    sq.value = quality; ss.value = String(settings.sens); si.checked = settings.invertY; sl.value = settings.mouse; el('set-blur').value = String(settings.blur);
     fillSound(); // [audio]
     el('set-calm').checked = !!settings.calm; if (el('set-near')) el('set-near').value = settings.near || ''; el('set-text').value = settings.textSize || ''; if (el('set-lang')) el('set-lang').value = settings.lang === 'en' ? 'en' : 'zh'; // [ui2] [orch] 8: the value was behind a comment, English showed 中文
     if (el('set-guide') && WB.questUi) el('set-guide').value = WB.questUi.mode(); // [guide]
@@ -51287,25 +51492,27 @@ function boot() {
     f.text().then((txt) => {
       const r = SV.importText(txt);
       if (r !== true) { fileSaid(T('save.import.' + r)); return; }
-      Object.assign(settings, SV.settings()); applyLook(); A.volumes(settings); A.setEnabled(settings.sound); A.setOffset(settings.latency); if (WB.journal && WB.journal.reread) WB.journal.reread(); // [bugs] the page's own copies went over the imported ones
+      Object.assign(settings, SV.settings()); I.configure(settings); sheet(); applyLook(); A.volumes(settings); A.setEnabled(settings.sound); A.setOffset(settings.latency); if (WB.journal && WB.journal.reread) WB.journal.reread(); // [bugs] the page's own copies went over the imported ones
       const sv = SV.load(); if (sv) begin(sv.mode, sv);
       if (settings.lang !== WB.text.lang()) location.reload(); else if (WB.ui) WB.ui.toast(T('save.imported'), { seal: T('save.seal'), key: 'save', hold: 6 });
     }).catch(() => fileSaid(T('save.import.json'))); // [bugs] a file that cannot be read at all
   };
   if (el('set-lang')) el('set-lang').onchange = (e) => { settings.lang = e.target.value === 'en' ? 'en' : 'zh'; SV.saveSettings(settings); autosave(); location.reload(); }; // [ui2] the language: saved, then the page reloads in it
   if (el('set-near')) el('set-near').onchange = (e) => { settings.near = e.target.value; applyLook(); SV.saveSettings(settings); }; // [orch] 8t
+  el('set-blur').onchange = (e) => { settings.blur = Number(e.target.value); SV.saveSettings(settings); }; // [orch] 9 read by feel
   el('set-text').onchange = (e) => { settings.textSize = e.target.value === 'big' ? 'big' : ''; applyLook(); SV.saveSettings(settings); };
-  // the controls sheet (keyboard · gamepad · touch), drawn once
-  (function sheet() {
-    const sh = el('ctlsheet'); if (!sh) return;
-    const rows = T('settings.sheet').split('|');
+  // the controls sheet (mouse · keyboard · gamepad · touch); drawn again when the mouse is set to another way
+  function sheet() {
+    const sh = el('ctlsheet'); if (!sh) return; sh.textContent = '';
+    let rows = T('settings.sheet').split('|'); if (settings.mouse === 'drag') rows = T('settings.sheet.drag').split('|').concat(rows.slice(rows.findIndex((r, i) => i && r.charAt(0) === '#')));
     for (const r of rows) {
       if (r.charAt(0) === '#') { const h = document.createElement('h4'); h.textContent = r.slice(1); sh.appendChild(h); continue; }
       const [keys, what] = r.split('='); const p = document.createElement('p');
-      for (const k of keys.split(' ')) { const c = document.createElement('kbd'); c.className = 'cap'; c.textContent = k; p.appendChild(c); }
+      for (const k of keys.split(' ')) p.appendChild(WB.ui.cap(k));
       const b = document.createElement('b'); b.textContent = what || ''; p.appendChild(b); sh.appendChild(p);
     }
-  })();
+  }
+  sheet();
   /** [ui] the cut sheet behind each visible card: drawn at its size, again only when that size changes (WB.ui.paperBg). */
   function paperCards() {
     if (!WB.ui) return;
@@ -51315,8 +51522,8 @@ function boot() {
   el('settingsbtn').onclick = openSettings; el('psettings').onclick = openSettings; el('set-done').onclick = closeSettings;
   sq.onchange = () => { settings.quality = setQuality(sq.value); SV.saveSettings(settings); };
   el('set-sound').onchange = (e) => setSound(e.target.checked);
-  const applyInput = () => { settings.sens = Number(ss.value) || 1; settings.invertY = si.checked; settings.pointerLock = sl.checked; I.configure(settings); SV.saveSettings(settings); };
-  ss.oninput = applyInput; si.onchange = applyInput; sl.onchange = applyInput;
+  const applyInput = () => { settings.sens = Number(ss.value) || 1; settings.invertY = si.checked; settings.mouse = sl.value; I.configure(settings); SV.saveSettings(settings); };
+  ss.oninput = applyInput; si.onchange = applyInput; sl.onchange = () => { applyInput(); sheet(); };
   // [audio] volumes, latency (+ calibration), hour lock, shake / flash
   const sv = { master: el('set-master'), music: el('set-music'), sfx: el('set-sfx') }, slat = el('set-latency'), stime = el('set-time');
   function fillSound() {
@@ -51547,6 +51754,7 @@ function boot() {
     if (pace && paceOn && !frozen && !document.hidden) { const s = pace.add(gap, state === 'menu' || (state === 'playing' && sim.phase === 'explore')); if (s) share(s);
       if (pace.stuck) { pace.stuck = false; const down = { ultra: 'high', high: 'med', med: 'low' }[quality]; if (down && !qParam && !settings.quality) { setQuality(down); settings.auto = down; SV.saveSettings(settings); el('set-quality').value = down; } } // nobody chose this tier: take the next lower one
     } // [orch] 8
+    { const S = WB.scoreUi, offer = !!(S && S.offering && S.offering()); I.want(state === 'playing' && !held.size && !pageHold && !(MP.isOpen && MP.isOpen()) && !offer && !(WB.ui && WB.ui.top && WB.ui.top())); } // [orch] 9 the pointer: hers while she flies, free wherever something can be clicked
     if (session && session.pending && state === 'playing') { // [audio] 选曲: wait for the first heard sample
       if (!A.playing() || A.time() >= session.at - 0.004 || now - session.pending > 2500) startPending(); else lag = -dt; // [door] at: a practised tune starts at itself
     }
