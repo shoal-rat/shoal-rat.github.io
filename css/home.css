@@ -171,7 +171,7 @@
 @media (min-width: 881px) {
   #live .live-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   #live .live-card { grid-column: span 2; }
-  #live .live-card:nth-child(-n+2) { grid-column: span 3; }
+  #live .live-grid:not(:has(> :nth-child(6))) .live-card:nth-child(-n+2) { grid-column: span 3; }
 }
 
 .home-section .eyebrow {

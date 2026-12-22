@@ -2067,7 +2067,7 @@ kbd {
 
 .projects-page .live-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.4rem; }
 .projects-page .live-card { grid-column: span 2; }
-.projects-page .live-card:nth-child(-n+2) { grid-column: span 3; }
+.projects-page .live-grid:not(:has(> :nth-child(6))) .live-card:nth-child(-n+2) { grid-column: span 3; }
 .projects-page .live-body { padding: 1.4rem; }
 .projects-page .live-body strong { font-size: 1.45rem; }
 .projects-page .live-body .live-note { color: #c4c6c3; }
