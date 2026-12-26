@@ -9,7 +9,7 @@
   const viewer = $("#viewer");
   let photo = 0, t = db.ja;
   let page = [], next = null, slip = null, readState = "loading", writeState = "";
-  let requestNo = 0, expiry;
+  let requestNo = 0, expiry, pendingCursor;
   const saved = key => { try { return localStorage.getItem("rin-"+key); } catch { return null; } };
   const save = (key,value) => { try { localStorage.setItem("rin-"+key,value); } catch {} };
   const element = (tag,text,cls) => {
@@ -30,7 +30,48 @@
     save("theme",root.dataset.theme);
   };
 
+  function findEntries() {
+    const query = $("#query").value.normalize("NFKC").trim().toLowerCase();
+    const date = $("#date").value, genre = $("#genre").value;
+    let matches = 0;
+    for (const item of t.entries) {
+      const row = document.getElementById(item.id);
+      const haystack = [item.title, item.type, item.lead, ...item.body].join(" ").normalize("NFKC").toLowerCase();
+      row.hidden = !!((date && item.date !== date) || (genre && item.type !== genre) || !haystack.includes(query));
+      if (!row.hidden) matches++;
+    }
+    $("#matches").textContent = (matches === 1 ? t.oneResult : t.result).replace("{n}",matches);
+    $("#empty-archive").hidden = matches !== 0;
+  }
+  function clearSearch() {
+    for (const id of ["date","genre","query"]) $("#"+id).value = "";
+    findEntries();
+  }
+  $("#archive-toggle").onclick = () => {
+    const form = $("#archive-fields");
+    form.hidden = !form.hidden;
+    $("#archive-toggle").setAttribute("aria-expanded",String(!form.hidden));
+    if (form.hidden) clearSearch();
+    else $("#query").focus();
+  };
+  $("#query").oninput = $("#date").onchange = $("#genre").onchange = findEntries;
+  $("#reset").onclick = () => { clearSearch(); $("#query").focus(); };
+
+  function indexOptions() {
+    const date = $("#date"), genre = $("#genre");
+    const previousDay = date.value, previousType = genre.selectedIndex;
+    date.replaceChildren(new Option(t.everyDay,""));
+    genre.replaceChildren(new Option(t.everyType,""));
+    const format = new Intl.DateTimeFormat(root.lang,{year:"numeric",month:"short",day:"numeric",timeZone:"UTC"});
+    for (const key of new Set(t.entries.map(item => item.date))) date.add(new Option(format.format(new Date(key)),key));
+    for (const type of new Set(t.entries.map(item => item.type))) genre.add(new Option(type,type));
+    date.value = previousDay;
+    genre.selectedIndex = Math.max(previousType,0);
+    $("#tonight").href = "#" + t.entries[0].id;
+  }
+
   function diary() {
+    indexOptions();
     const entries = $("#entries");
     const opened = new Set(all("#entries details[open]").map(node => node.id));
     entries.replaceChildren();
@@ -53,31 +94,98 @@
       for (const paragraph of entry.body) article.append(element("p",paragraph));
       const url = element("a",t.link,"link");
       url.href = "#" + entry.id;
-      article.append(url);
+      const tools = element("div",undefined,"entry-tools");
+      const shot = photos.find(button => button.dataset.entry === entry.id);
+      if (shot) {
+        const view = element("button",t.toPhoto,"link");
+        view.onclick = () => { view.focus({preventScroll:true}); showPhoto(photos.indexOf(shot)); };
+        tools.append(view);
+      }
+      if (entry.id === "paper-star") {
+        const route = element("a",t.toMap,"link");
+        route.href = "#map";
+        tools.append(route);
+      }
+      const back = element("button",t.storyReturn,"link");
+      back.onclick = () => {
+        row.open = false;
+        if (location.hash === "#"+row.id) history.replaceState(null,"","#journal");
+        summary.focus({preventScroll:true});
+        row.scrollIntoView({block:"start"});
+      };
+      tools.append(url, back);
+      article.append(tools);
       row.append(summary,article);
       entries.append(row);
     }
+    findEntries();
   }
   function followHash() {
     const target = document.getElementById(location.hash.slice(1));
-    if (target?.matches("#entries details")) target.open = true;
+    if (target?.matches("#entries details")) {
+      if (target.hidden) clearSearch();
+      target.open = true;
+    }
     if (target) requestAnimationFrame(() => target.scrollIntoView());
   }
   window.addEventListener("hashchange",followHash);
+  document.addEventListener("click", event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link && location.hash === link.hash) followHash();
+  });
   // WebKit can restore scroll position after deferred scripts and the first frame.
   window.addEventListener("pageshow", event => {
     if (!event.persisted && location.hash) setTimeout(followHash, 0);
   });
+  const portrait = $(".portrait");
+  function smallerCover() {
+    if (!portrait.hasAttribute("srcset")) return;
+    const source = photos.find(button => button.dataset.full === portrait.getAttribute("src"));
+    if (!source) return;
+    portrait.removeAttribute("srcset");
+    portrait.src = source.querySelector("img").src;
+  }
+  portrait.addEventListener("error",smallerCover);
+  if (portrait.complete && !portrait.naturalWidth) smallerCover();
+  all("[data-scene]").forEach(button => {
+    button.onclick = () => {
+      const thumb = photos[Number(button.dataset.scene)];
+      const shot = thumb.querySelector("img");
+      portrait.dataset.alt = shot.dataset.alt;
+      portrait.alt = shot.alt;
+      portrait.srcset = shot.getAttribute("src") + " 660w, " + thumb.dataset.full + " 1536w";
+      portrait.src = thumb.dataset.full;
+      all("[data-scene]").forEach(el => el.setAttribute("aria-pressed",String(el===button)));
+    };
+  });
   function showPhoto(n) {
     photo = (n+photos.length)%photos.length;
-    const img = photos[photo].querySelector("img");
-    Object.assign(viewer.querySelector("img"),{src:img.src,alt:img.alt});
-    const caption = photos[photo].querySelector("span").textContent;
-    viewer.querySelector("span").textContent = caption;
-    viewer.setAttribute("aria-label",caption);
+    const button = photos[photo], thumb = button.querySelector("img");
+    const full = $("#viewer img");
+    full.onerror = () => {
+      full.onerror = null;
+      full.src = thumb.src;
+    };
+    full.alt = thumb.alt;
+    full.src = button.dataset.full;
+    $("#photo-caption").textContent = button.querySelector("span").textContent;
+    $("#photo-index").textContent = (photo+1)+" / "+photos.length+" · "+t.aiShort;
+    $("#photo-story").href = "#"+button.dataset.entry;
     if (!viewer.open) viewer.showModal();
   }
-  photos.forEach((b,i) => { b.onclick = () => showPhoto(i); });
+  $("#photo-story").onclick = () => viewer.close();
+  let startTouch;
+  viewer.addEventListener("touchstart",event => {
+    startTouch = event.touches.length === 1 ? event.touches[0] : null;
+  },{passive:true});
+  viewer.addEventListener("touchend",event => {
+    if (!startTouch || event.touches.length) return;
+    const end = event.changedTouches[0];
+    const dx = end.clientX - startTouch.clientX;
+    if (Math.abs(dx)>55 && Math.abs(dx)>2*Math.abs(end.clientY-startTouch.clientY)) showPhoto(photo+(dx<0?1:-1));
+    startTouch = null;
+  },{passive:true});
+  photos.forEach((b,i) => { b.onclick = () => { b.focus({preventScroll:true}); showPhoto(i); }; });
   $("#prev").onclick = () => showPhoto(photo-1);
   $("#next").onclick = () => showPhoto(photo+1);
   viewer.onkeydown = event => {
@@ -95,6 +203,10 @@
     $("#receipt").textContent = t[writeState] || "";
     $("#withdraw").hidden = !slip;
     $("#more").hidden = !next;
+    $("#retry").hidden = readState !== "offline";
+    $("#refresh").disabled = $("#more").disabled = readState === "loading";
+    $("#messages").setAttribute("aria-busy", String(readState === "loading"));
+    $("#messages").tabIndex = page.length ? 0 : -1;
   }
   function renderWall() {
     const wall = $("#messages");
@@ -120,6 +232,7 @@
   }
   async function read(cursor) {
     const seq = ++requestNo;
+    pendingCursor = cursor;
     readState = "loading";
     status();
     try {
@@ -131,6 +244,11 @@
       if (!res.ok) throw Error();
       const data = await res.json();
       if (seq !== requestNo) return;
+      if (!Array.isArray(data.messages) || !data.messages.every(m =>
+        m && Number.isSafeInteger(m.id) && typeof m.name === "string" &&
+        typeof m.message === "string" && typeof m.createdAt === "string" &&
+        (m.reply == null || typeof m.reply === "string")) ||
+        !(data.next == null || Number.isSafeInteger(data.next))) throw Error();
       page = cursor ? [...page,...data.messages] : data.messages;
       next = data.next;
       readState = page.length ? "" : "none";
@@ -152,7 +270,8 @@
     const form = $("#letter");
     const data = withdraw ? slip : Object.fromEntries(new FormData(form));
     if (!data || form.getAttribute("aria-busy") === "true") return;
-    if (!withdraw && (!data.name.trim() || !data.message.trim() || [...data.name].length>24 || [...data.message].length>500)) { writeState="format"; status(); return; }
+    if (!withdraw && !$(".connection").hidden) return;
+    if (!withdraw && (data.message.trim().split("\n").length>20 || !data.name.trim() || !data.message.trim() || [...data.name].length>24 || [...data.message].length>500)) { writeState="format"; status(); return; }
     form.setAttribute("aria-busy","true");
     all("#letter input,#letter textarea").forEach(field => field.readOnly = true);
     all("#letter button").forEach(b => b.disabled = true);
@@ -170,13 +289,18 @@
         return;
       }
       if (!withdraw) {
+        if (res.status!==201 || !Number.isSafeInteger(result?.message?.id) ||
+            typeof result.receipt!=="string" || result.receipt.length!==36) throw Error();
         form.reset();
         count();
         rememberReceipt(result);
         writeState = "sent";
       } else {
+        if (result?.withdrawn !== true) throw Error();
         rememberReceipt(null);
         writeState = "withdrawn";
+        page = page.filter(item => item.id !== data.id);
+        renderWall();
       }
       void read();
     } catch { writeState = "uncertain"; }
@@ -189,12 +313,25 @@
   }
   function count() {
     const field = $("#message");
-    $("#counter").textContent = Array.from(field.value).length+" / 500";
+    const length = Array.from(field.value).length;
+    $("#counter").textContent = length+" / 500";
+    field.setAttribute("aria-invalid",String(length>500 || field.value.trim().split("\n").length>20));
   }
   $("#message").oninput = count;
   $("#letter").onsubmit = e => { e.preventDefault(); void send(false); };
   $("#withdraw").onclick = () => send(true);
   $("#refresh").onclick = () => read();
+  $("#retry").onclick = () => read(pendingCursor);
+  window.addEventListener("offline",() => {
+    $(".connection").hidden = false;
+    requestNo++;
+    readState = "offline";
+    status();
+  });
+  window.addEventListener("online",() => {
+    $(".connection").hidden = true;
+    if (readState === "offline") void read(pendingCursor);
+  });
   $("#more").onclick = () => read(next);
 
   function translate(lang) {
@@ -210,12 +347,12 @@
     $("nav").setAttribute("aria-label",t.nav);
     $("#profile").setAttribute("aria-label",t.about);
     $("#standalone").href = new URL("/?lang="+lang,endpoint).href;
-    $("#prev").setAttribute("aria-label",({ja:"前の写真",zh:"上一张",en:"Previous photo"})[lang]);
-    $("#next").setAttribute("aria-label",({ja:"次の写真",zh:"下一张",en:"Next photo"})[lang]);
+    all("[data-label]").forEach(node => node.setAttribute("aria-label",t[node.dataset.label]));
     photos.forEach(node => node.setAttribute("aria-label",t.open+" · "+node.querySelector("span").textContent));
     theme(saved("theme")==="day" ? "day" : "night");
     diary();
     renderWall();
+    document.dispatchEvent(new Event("rin-language"));
   }
   all("#languages button").forEach(button => button.onclick = () => {
     save("lang",button.lang);
@@ -230,5 +367,9 @@
   const requested = new URLSearchParams(location.search).get("lang") || saved("lang");
   translate(["ja","zh","en"].includes(requested) ? requested : "ja");
   followHash();
-  void read();
+  if (navigator.onLine === false) {
+    $(".connection").hidden = false;
+    readState = "offline";
+    status();
+  } else void read();
 })();
