@@ -120,7 +120,41 @@
     }
     findEntries();
   }
-  function followHash() {
+  // Each object has one link: the caption and its matching spot on the photo.
+  const objects = all(".still-life a");
+  const onward = {bell:"write", star:"postcard", prism:"mail", amber:"poetry"};
+  let object = "bell";
+  function tell(name) {
+    object = name;
+    for (const link of objects) {
+      if (link.hash === "#"+object) link.setAttribute("aria-current","true");
+      else link.removeAttribute("aria-current");
+    }
+    $("#tale-title").textContent = t[object+"Title"];
+    $("#tale-body").textContent = t[object+"Text"];
+    $("#tale-next").textContent = t[object+"Link"];
+    $("#tale-next").href = "#" + onward[object];
+  }
+  function followHash(event) {
+    const name = location.hash.slice(1);
+    markLetter();
+    if (name === "postcard") {
+      $("#map").scrollIntoView();
+      return;
+    }
+    if (Object.hasOwn(onward,name)) {
+      const table = $("#table");
+      const visible = table.getBoundingClientRect();
+      tell(name);
+      if (event?.type !== "hashchange" || visible.top < -20 || visible.top > innerHeight / 3)
+        table.scrollIntoView();
+      return;
+    }
+    const id = letterTarget();
+    if (id) {
+      if (!showLetter(id) && pendingLetter !== id) void read(null,id);
+      return;
+    }
     const target = document.getElementById(location.hash.slice(1));
     if (target?.matches("#entries details")) {
       if (target.hidden) clearSearch();
@@ -198,10 +232,43 @@
     d.onclick = e => { if (e.target === d) d.close(); };
   });
 
+  // Public fragments contain only a numeric ID. The private withdrawal receipt
+  // stays in this page's memory and is never put into a link or storage.
+  let pendingLetter = null, fromLetter = null;
+  function letterTarget() {
+    const match = /^#letter-([1-9][0-9]{0,15})$/.exec(location.hash);
+    const id = match && Number(match[1]);
+    return id && Number.isSafeInteger(id+1) ? id : null;
+  }
+  function showLetter(id) {
+    const card = document.getElementById("letter-"+id);
+    if (!card && fromLetter !== id) return false;
+    const target = card || $("#mail");
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:"start"});
+    return true;
+  }
+  function markLetter() {
+    // :target alone is unreliable when a link is opened before its GET returns
+    // or the language picker has just replaced the articles.
+    const id = letterTarget();
+    for (const card of all("#messages article")) {
+      if (id && card.id === "letter-"+id) card.setAttribute("aria-current","location");
+      else card.removeAttribute("aria-current");
+    }
+    const missing = id && id === fromLetter && !page.some(m=>m.id===id);
+    const notice = missing && (readState === "" || readState === "none") ? "absent" : readState;
+    $("#guest-status").textContent = t[notice] || "";
+    $("#refresh").textContent = fromLetter || id ? t.latest : t.refresh;
+  }
   function status() {
-    $("#guest-status").textContent = t[readState] || "";
     $("#receipt").textContent = t[writeState] || "";
     $("#withdraw").hidden = !slip;
+    const sent = $("#open-sent");
+    sent.hidden = !slip;
+    if (slip) sent.href = "#letter-"+slip.id;
+    else sent.removeAttribute("href");
+    markLetter();
     $("#more").hidden = !next;
     $("#retry").hidden = readState !== "offline";
     $("#refresh").disabled = $("#more").disabled = readState === "loading";
@@ -214,6 +281,8 @@
     for (const letter of page) {
       // Visitor data must only ever enter text nodes.
       const item = element("article");
+      item.id = "letter-"+letter.id;
+      item.tabIndex = -1;
       const byline = element("div",undefined,"byline");
       const stamp = element("time",new Date(letter.createdAt).toLocaleDateString(root.lang));
       stamp.dateTime = letter.createdAt;
@@ -226,18 +295,24 @@
         reply.append(element("strong",t.reply),element("p",letter.reply));
         item.append(reply);
       }
+      const anchor = element("a", t.letterAnchor, "link letter-anchor");
+      anchor.href = "#"+item.id;
+      const note = element("small", t.comeBack, "bookmark-note");
+      item.append(anchor,note);
       wall.append(item);
     }
     status();
   }
-  async function read(cursor) {
+  async function read(cursor, target = null) {
     const seq = ++requestNo;
     pendingCursor = cursor;
+    pendingLetter = target;
     readState = "loading";
     status();
     try {
       const url = new URL(endpoint);
-      if (cursor) url.searchParams.set("before",cursor);
+      // The API's cursor is exclusive. One read finds even a very old letter.
+      if (target || cursor) url.searchParams.set("before",target ? target+1 : cursor);
       // Only automatic reads are retried. Never duplicate a visitor's submission.
       const once = () => fetch(url,{credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(8500)});
       const res = await once().catch(once);
@@ -245,16 +320,22 @@
       const data = await res.json();
       if (seq !== requestNo) return;
       if (!Array.isArray(data.messages) || !data.messages.every(m =>
-        m && Number.isSafeInteger(m.id) && typeof m.name === "string" &&
+        m && Number.isSafeInteger(m.id) && m.id > 0 && typeof m.name === "string" &&
         typeof m.message === "string" && typeof m.createdAt === "string" &&
         (m.reply == null || typeof m.reply === "string")) ||
         !(data.next == null || Number.isSafeInteger(data.next))) throw Error();
+      if (target && target !== letterTarget()) return void read();
+      if (!cursor) fromLetter = target;
       page = cursor ? [...page,...data.messages] : data.messages;
       next = data.next;
       readState = page.length ? "" : "none";
       renderWall();
+      if (target) showLetter(target);
+      else if (!cursor) $("#messages").scrollTop = 0;
+      pendingLetter = pendingCursor = null;
     } catch {
       if (seq === requestNo) { readState = "offline"; status(); }
+      if (seq === requestNo && target && letterTarget() === target) $("#mail").scrollIntoView();
     }
   }
   function rememberReceipt(result) {
@@ -302,6 +383,7 @@
         page = page.filter(item => item.id !== data.id);
         renderWall();
       }
+      if (letterTarget()) history.replaceState(null,"","#write");
       void read();
     } catch { writeState = "uncertain"; }
     finally {
@@ -320,8 +402,12 @@
   $("#message").oninput = count;
   $("#letter").onsubmit = e => { e.preventDefault(); void send(false); };
   $("#withdraw").onclick = () => send(true);
-  $("#refresh").onclick = () => read();
-  $("#retry").onclick = () => read(pendingCursor);
+  $("#refresh").onclick = () => {
+    if (letterTarget()) history.replaceState(null,"","#mail");
+    void read();
+  };
+  const resume = () => read(pendingCursor, pendingCursor ? null : letterTarget());
+  $("#retry").onclick = resume;
   window.addEventListener("offline",() => {
     $(".connection").hidden = false;
     requestNo++;
@@ -330,7 +416,7 @@
   });
   window.addEventListener("online",() => {
     $(".connection").hidden = true;
-    if (readState === "offline") void read(pendingCursor);
+    if (readState === "offline") void resume();
   });
   $("#more").onclick = () => read(next);
 
@@ -350,6 +436,7 @@
     all("[data-label]").forEach(node => node.setAttribute("aria-label",t[node.dataset.label]));
     photos.forEach(node => node.setAttribute("aria-label",t.open+" · "+node.querySelector("span").textContent));
     theme(saved("theme")==="day" ? "day" : "night");
+    tell(object);
     diary();
     renderWall();
     document.dispatchEvent(new Event("rin-language"));
@@ -366,10 +453,12 @@
   });
   const requested = new URLSearchParams(location.search).get("lang") || saved("lang");
   translate(["ja","zh","en"].includes(requested) ? requested : "ja");
+  pendingLetter = letterTarget();
   followHash();
   if (navigator.onLine === false) {
     $(".connection").hidden = false;
     readState = "offline";
     status();
-  } else void read();
+    if (pendingLetter) $("#mail").scrollIntoView();
+  } else void read(null,pendingLetter);
 })();

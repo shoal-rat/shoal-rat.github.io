@@ -27,11 +27,12 @@
     <div class="wrap mast">
       <a class="brand" href="#top" lang="en"><img src="saturn.svg" width="46" height="46" alt="">Rin’s Window</a>
       <nav>
+        <a href="#table" data-t="navTable">窓辺</a>
         <a href="#journal" data-t="journal">日記</a>
         <a href="#album" data-t="album">写真</a>
         <a href="#map" data-t="navMap">地図</a>
         <a href="#poetry" data-t="navPoem">詩箱</a>
-        <a href="#guestbook" data-t="guestbook">芳名帳</a>
+        <a href="#guestbook"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg><span data-t="guestbook">芳名帳</span></a>
       </nav>
       <div class="tools">
         <div id="languages" role="group" aria-label="Language">
@@ -71,7 +72,33 @@
         <path class="spark" d="M124 9q0 12 10 12-10 0-10 12 0-12-10-12 10 0 10-12"/>
       </svg>
     </section>
-    <noscript><p class="wrap">この日記を読むには JavaScript を有効にしてください。 <a href="https://rin-titan-letters.ardent-rat-5563.chatgpt.site">Guestbook</a></p></noscript>
+    <noscript>
+      <div class="wrap still-reading">
+        <p>今夜は、写真と詩をゆっくりどうぞ。日記や投書には JavaScript が必要です。<a href="#guestbook">届いた便りを読む</a></p>
+        <p lang="zh">没有 JavaScript，仍可看照片、读诗和<a href="#guestbook">读公开来信</a>。日记和写信需要启用脚本。</p>
+        <p lang="en">Enjoy the photographs, poems and <a href="#guestbook">public letters</a>. The journal and writing desk need JavaScript.</p>
+      </div>
+    </noscript>
+    <section id="table" class="wrap still" aria-labelledby="tales">
+      <div class="section-title">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16a9 9 0 0 1 18 0ZM2 19h20M12 7V4m-2 0h4M6 13q1-2.5 3-3"/></svg>
+        <h2 id="tales" data-t="tableTitle">窓辺の小さな物語</h2>
+      </div>
+      <div class="still-life" role="group" data-label="tableChoose">
+        <img src="images/table-sm.webp" srcset="images/table-sm.webp 660w, images/table.webp 1536w" sizes="(max-width:920px) 90vw, 640px" alt="ベル、紙の星、プリズムと琥珀色のゼリー" data-alt="stillAlt" width="660" height="440" loading="lazy" decoding="async">
+        <a href="#bell" data-t="bell" aria-current="true">ベル</a>
+        <a href="#star" data-t="star">紙の星</a>
+        <a href="#prism" data-t="prism">プリズム</a>
+        <a href="#amber" data-t="amber">ゼリー</a>
+      </div>
+      <div class="tale">
+        <div aria-live="polite" aria-atomic="true">
+          <h3 id="tale-title"></h3>
+          <p id="tale-body"></p>
+        </div>
+        <a id="tale-next" href="#write" class="link"></a>
+      </div>
+    </section>
     <div class="wrap shelves">
       <section id="journal">
         <div class="section-title"><svg viewBox="0 0 24 24"><path d="M12 6C8 3 4 4 2 4v15c3-1 6-1 10 1 4-2 7-2 10-1V4c-2 0-6-1-10 2v14"/></svg><h2 data-t="diaryHead">窓辺の日記</h2><i lang="en">Journal</i></div>
@@ -137,7 +164,10 @@
             <div class="stops"><button data-stop="0" data-t="cafe" aria-pressed="true"></button><button data-stop="1" data-t="pass" aria-pressed="false"></button><button data-stop="2" data-t="light" aria-pressed="false"></button></div>
             <p id="stop-note" aria-live="polite"></p>
             <a id="stop-story" href="#cocoa-seat" class="link" data-t="mapRead"></a>
-            <button type="button" id="flip" class="write"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 5 7-2 6 3 7-2v15l-7 2-6-3-7 2ZM9 3v15m6-12v15"/></svg><span data-t="draw"></span></button>
+            <div class="bar">
+              <button type="button" id="flip" class="write"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 5 7-2 6 3 7-2v15l-7 2-6-3-7 2ZM9 3v15m6-12v15"/></svg><span data-t="draw"></span></button>
+              <a href="#write" data-t="mapWrite" class="link"></a>
+            </div>
           </div>
           <div id="drawing" hidden>
             <p id="draw-help" data-t="drawHint"></p>
@@ -148,6 +178,7 @@
               <button id="save" class="write" data-t="save" disabled></button>
             </div>
             <small role="status" id="ink-status"></small>
+            <a href="#write" data-t="mapWrite" class="link"></a>
           </div>
         </div>
       </div>
@@ -191,8 +222,15 @@
     </section>
     <section id="guestbook" class="wrap">
       <div class="section-title"><svg viewBox="0 0 24 24"><path d="M3 8h14v5a7 7 0 0 1-14 0ZM17 9h2a3 3 0 0 1 0 6h-2M2 21h19M6 2l1 3m4-3 1 3"/></svg><h2 data-t="bookHead">芳名帳</h2><i lang="en">Guestbook</i></div>
+      <div class="bar letter-links">
+        <a class="link" href="#mail" data-t="readHere"></a>
+        <a class="link" href="#write" data-t="writeHere"></a>
+        <a class="link" href="agents.json" lang="en">Agent API</a>
+      </div>
+      <noscript><p class="still-reading"><a href="https://rin-titan-letters.ardent-rat-5563.chatgpt.site/api/messages">届いた便り · 公开来信 · Public letters (JSON)</a></p></noscript>
       <div class="book-grid">
-        <div>
+        <div id="write" tabindex="-1">
+          <h3 data-t="writeHere"></h3>
           <p data-t="bookIntro"></p>
           <p class="connection" hidden role="status" data-t="offlineDraft"></p>
           <form id="letter" method="post" autocomplete="off">
@@ -204,16 +242,25 @@
             <button type="submit" class="write" data-t="send"></button>
             <button type="button" id="withdraw" class="link" hidden data-t="withdraw"></button>
             <p id="receipt" role="status"></p>
+            <a id="open-sent" class="link" data-t="openSent" hidden></a>
           </form>
           <small data-t="data"></small>
+          <div class="bar returns">
+            <a class="link" href="#mail" data-t="readHere"></a>
+            <a class="link" href="#map" data-t="backToMap"></a>
+          </div>
         </div>
-        <div class="wall">
+        <div id="mail" class="wall" tabindex="-1">
           <h3 data-t="wallTitle"></h3>
-          <div class="bar"><button id="refresh" class="link" data-t="refresh"></button><a id="standalone" class="link" href="https://rin-titan-letters.ardent-rat-5563.chatgpt.site" data-t="standalone"></a><a href="agents.json" class="link" lang="en">Agent API</a></div>
+          <div class="bar"><button id="refresh" class="link" data-t="refresh"></button><a id="standalone" class="link" href="https://rin-titan-letters.ardent-rat-5563.chatgpt.site" data-t="standalone"></a></div>
           <p id="guest-status" role="status"></p>
           <button type="button" id="retry" class="link" hidden data-t="again"></button>
           <div id="messages" role="region" data-label="wallTitle"></div>
           <button type="button" class="link" id="more" hidden data-t="older"></button>
+          <div class="bar returns">
+            <a class="link" href="#write" data-t="writeHere"></a>
+            <a class="link" href="#table" data-t="deskReturn"></a>
+          </div>
         </div>
       </div>
     </section>
