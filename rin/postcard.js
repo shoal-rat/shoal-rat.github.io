@@ -23,7 +23,13 @@
   const ctx = canvas.getContext("2d");
   if (!ctx) {
     $("flip").hidden = true;
-    document.addEventListener("rin-language",() => visit(selected));
+    const fallback = () => {
+      visit(selected);
+      if ($("tale-next").hash === "#postcard") $("tale-next").href = "#map";
+    };
+    fallback();
+    document.addEventListener("rin-language",fallback);
+    window.addEventListener("hashchange",fallback);
     return;
   }
   const ink = "#263e58", copper = "#a04420";
@@ -166,6 +172,17 @@
     if (window.matchMedia("(max-width:920px)").matches) $("map").scrollIntoView({block:"start"});
   }
   $("flip").onclick = () => turn(true);
-  $("turn").onclick = () => turn(false);
+  $("turn").onclick = () => {
+    if (location.hash === "#postcard") history.replaceState(null,"","#map");
+    turn(false);
+  };
+  function openCard() {
+    if (location.hash === "#postcard") {
+      turn(true);
+      $("map").scrollIntoView();
+    }
+  }
+  window.addEventListener("hashchange",openCard);
+  openCard();
   document.addEventListener("rin-language",()=>{visit(selected);status();});
 })();

@@ -27,5 +27,6 @@
     "ja",
     "zh",
     "en"
-  ]
+  ],
+  "returnVisit": "Use the public numeric message ID to return. Resolve ./#letter-{id} relative to this document. For JSON, request GET with before set to id plus one and match the exact id in messages. Never assume the first row is a match. If absent the note is unavailable. A reply, if written, appears on that row. Never share the withdrawal receipt."
 }
